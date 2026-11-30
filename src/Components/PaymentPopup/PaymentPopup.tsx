@@ -144,6 +144,7 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
             receipt={props.receipt}
             onPaymentComplete={props.onPaymentComplete}
             onBack={() => props.assets?.length ? setSelectedChain('algorand') : props.onClose()}
+            onClose={props.onClose}
         />;
     }
 
