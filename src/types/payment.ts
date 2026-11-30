@@ -1,5 +1,5 @@
 export type AlgorandNetwork = 'testnet' | 'mainnet';
-export type SolanaNetwork = 'mainnet-beta';
+export type SolanaNetwork = 'mainnet-beta' | 'devnet';
 export type PaymentChain = 'algorand' | 'solana';
 export type PaymentMode = 'payment' | 'donation';
 
@@ -41,7 +41,7 @@ export interface ResolvedPaymentAsset {
 }
 
 export interface SolanaPaymentAsset {
-    /** Canonical SPL mint address. Only issuer-verified USDC and USDT are accepted. */
+    /** Canonical mainnet mint, or a merchant-provided test mint when network is devnet. */
     mint: string;
     symbol: 'USDC' | 'USDT';
     amount: string;
