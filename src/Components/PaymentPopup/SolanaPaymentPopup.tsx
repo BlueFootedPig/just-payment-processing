@@ -17,6 +17,7 @@ interface SolanaPaymentPopupProps {
     receipt?: PaymentReceipt;
     onPaymentComplete?: (result: PaymentResult) => void;
     onBack: () => void;
+    onClose: () => void;
 }
 
 const SOLANA_NETWORK: SolanaNetwork = 'mainnet-beta';
@@ -150,14 +151,24 @@ export default function SolanaPaymentPopup(props: SolanaPaymentPopupProps) {
     return (
         <div className="payment-popup-overlay">
             <div className="payment-popup-container">
-                <button className="payment-popup-close" onClick={props.onBack} aria-label="Back to Algorand">&times;</button>
+                <button className="payment-popup-close" onClick={props.onClose} aria-label="Close payment popup">&times;</button>
                 <div className="payment-popup-header">
                     <div className="payment-popup-title">Solana Checkout</div>
                     <p>Pay directly to the merchant from your wallet on {network === 'devnet' ? 'Solana Devnet (test tokens)' : 'Solana Mainnet'}.</p>
                     {network === 'devnet' && <p role="note">Switch your wallet to Devnet before approving. Devnet tokens have no real-world value.</p>}
                 </div>
+                <div className="payment-popup-form-row">
+                    <div className="payment-popup-form-group">
+                        <label className="payment-popup-label" htmlFor="just-payment-blockchain">Blockchain</label>
+                        <select id="just-payment-blockchain" className="payment-popup-select" value="solana"
+                            onChange={event => event.target.value === 'algorand' && props.onBack()} disabled={isWaiting}>
+                            <option value="algorand">Algorand</option>
+                            <option value="solana">{network === 'devnet' ? 'Solana Devnet' : 'Solana MainNet'}</option>
+                        </select>
+                    </div>
+                </div>
                 <div className="payment-popup-form-group">
-                    <label className="payment-popup-label" htmlFor="just-payment-solana-asset">Stablecoin</label>
+                    <label className="payment-popup-label" htmlFor="just-payment-solana-asset">Asset</label>
                     <select id="just-payment-solana-asset" className="payment-popup-select"
                         value={selectedAsset?.mint || ''} onChange={handleAssetChange}
                         disabled={!assets.length || isWaiting}>
