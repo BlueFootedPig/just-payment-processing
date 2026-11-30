@@ -43,6 +43,8 @@ The confirmed record shows the payment and the receipt data attached to it. The 
 
 The last published package archive is `0.1.0`; this branch targets prerelease package version `2.0.0-rc.1`. Source is maintained at [BlueFootedPig/just-payment-processing](https://github.com/BlueFootedPig/just-payment-processing). A public npm listing is not assumed to exist yet.
 
+For application integrations, install a published, versioned GitHub release archive or a fixed release tag. Do not depend on `main` or another moving branch: those refs can change after you build. Prerelease consumers should pin the exact prerelease version. The repository is public, so consumers can still clone `main`; release guidance cannot hide that branch.
+
 ### Install a downloaded module
 
 Download a release's `just-payment-processing-0.1.0.tgz` file, then install it into your application:
