@@ -40,15 +40,13 @@ type ParsedTransaction = {
 
 export default function SolanaPaymentPopup(props: SolanaPaymentPopupProps) {
     const network = props.network || SOLANA_NETWORK;
-    const invoiceCurrency = getReceiptCurrency(props.receipt);
     const receiptSnapshot = serializeReceipt(props.receipt || '');
     const assets = React.useMemo(() => props.assets
         .filter(asset => {
-            if (invoiceCurrency && invoiceCurrency !== 'USD') return false;
             const canonical = TOKEN_REGISTRY[asset.mint];
             return canonical && canonical.symbol === asset.symbol && asset.decimals === 6 && isValidAmount(asset.amount);
         })
-        .map(asset => ({ ...asset, name: TOKEN_REGISTRY[asset.mint].name })), [props.assets, invoiceCurrency]);
+        .map(asset => ({ ...asset, name: TOKEN_REGISTRY[asset.mint].name })), [props.assets]);
     const [selectedMint, setSelectedMint] = React.useState(assets[0]?.mint || '');
     const [reference, setReference] = React.useState(() => createReference());
     const [isWaiting, setIsWaiting] = React.useState(false);
@@ -203,11 +201,6 @@ function buildTransferRequest(recipient: string, asset: SolanaPaymentAsset, refe
         memo
     });
     return 'solana:' + recipient + '?' + params.toString();
-}
-
-function getReceiptCurrency(receipt?: PaymentReceipt): string | undefined {
-    if (!receipt || typeof receipt === 'string') return undefined;
-    return typeof receipt.currency === 'string' ? receipt.currency.toUpperCase() : undefined;
 }
 
 function getReceiptMemo(receipt: PaymentReceipt | undefined, fallback: string): string {
