@@ -20,12 +20,14 @@ interface SolanaPaymentPopupProps {
 }
 
 const SOLANA_NETWORK: SolanaNetwork = 'mainnet-beta';
-const SOLANA_RPC = 'https://api.mainnet-beta.solana.com';
-const TOKEN_REGISTRY: Record<string, { symbol: 'USDC' | 'USDT'; name: string }> =
-    Object.values(SOLANA_STABLECOINS).reduce((registry, asset) => {
-        registry[asset.mint] = { symbol: asset.symbol, name: asset.name };
-        return registry;
-    }, {} as Record<string, { symbol: 'USDC' | 'USDT'; name: string }>);
+const MAINNET_RPC = 'https://api.mainnet-beta.solana.com';
+const DEVNET_RPC = 'https://api.devnet.solana.com';
+const MAINNET_TOKEN_REGISTRY: Record<string, { symbol: 'USDC' | 'USDT'; name: string }> = {
+    [SOLANA_STABLECOINS.USDC.mints['mainnet-beta']]: { symbol: 'USDC', name: SOLANA_STABLECOINS.USDC.name },
+    [SOLANA_STABLECOINS.USDT.mints['mainnet-beta']]: { symbol: 'USDT', name: SOLANA_STABLECOINS.USDT.name }
+};
+const DEVNET_USDC_MINT = SOLANA_STABLECOINS.USDC.mints.devnet;
+const MAINNET_MINTS = new Set(Object.keys(MAINNET_TOKEN_REGISTRY));
 const MEMO_PROGRAM_ID = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
 
 type RpcResponse<T> = { result?: T; error?: { message?: string } };
@@ -42,11 +44,8 @@ export default function SolanaPaymentPopup(props: SolanaPaymentPopupProps) {
     const network = props.network || SOLANA_NETWORK;
     const receiptSnapshot = serializeReceipt(props.receipt || '');
     const assets = React.useMemo(() => props.assets
-        .filter(asset => {
-            const canonical = TOKEN_REGISTRY[asset.mint];
-            return canonical && canonical.symbol === asset.symbol && asset.decimals === 6 && isValidAmount(asset.amount);
-        })
-        .map(asset => ({ ...asset, name: TOKEN_REGISTRY[asset.mint].name })), [props.assets]);
+        .map(asset => resolveSolanaAsset(asset, network))
+        .filter((asset): asset is SolanaPaymentAsset => asset !== null), [props.assets, network]);
     const [selectedMint, setSelectedMint] = React.useState(assets[0]?.mint || '');
     const [reference, setReference] = React.useState(() => createReference());
     const [isWaiting, setIsWaiting] = React.useState(false);
@@ -76,7 +75,7 @@ export default function SolanaPaymentPopup(props: SolanaPaymentPopupProps) {
         if (!isWaiting || !selectedAsset || !paymentUrl) return;
         let cancelled = false;
         const startedAt = Date.now();
-        const rpcUrl = props.rpcUrl || SOLANA_RPC;
+        const rpcUrl = props.rpcUrl || (network === 'devnet' ? DEVNET_RPC : MAINNET_RPC);
 
         const poll = async () => {
             if (cancelled || completed.current) return;
@@ -154,7 +153,7 @@ export default function SolanaPaymentPopup(props: SolanaPaymentPopupProps) {
                 <button className="payment-popup-close" onClick={props.onBack} aria-label="Back to Algorand">&times;</button>
                 <div className="payment-popup-header">
                     <div className="payment-popup-title">Solana Checkout</div>
-                    <p>Pay directly to the merchant from your wallet.</p>
+                    <p>Pay directly to the merchant from your wallet on {network === 'devnet' ? 'Solana Devnet (test tokens)' : 'Solana Mainnet'}.</p>
                 </div>
                 <div className="payment-popup-form-group">
                     <label className="payment-popup-label" htmlFor="just-payment-solana-asset">Stablecoin</label>
@@ -189,6 +188,26 @@ export default function SolanaPaymentPopup(props: SolanaPaymentPopupProps) {
             </div>
         </div>
     );
+}
+
+function resolveSolanaAsset(asset: SolanaPaymentAsset, network: SolanaNetwork): SolanaPaymentAsset | null {
+    if (asset.decimals !== 6 || !isValidAmount(asset.amount) || !isValidSolanaAddress(asset.mint)) return null;
+
+    if (network === 'mainnet-beta') {
+        const canonical = MAINNET_TOKEN_REGISTRY[asset.mint];
+        return canonical && canonical.symbol === asset.symbol
+            ? { ...asset, name: canonical.name }
+            : null;
+    }
+
+    if (asset.mint === DEVNET_USDC_MINT && asset.symbol === 'USDC') {
+        return { ...asset, name: SOLANA_STABLECOINS.USDC.name };
+    }
+
+    // Mainnet issuer mints are never accepted on Devnet. Other Devnet mints are
+    // merchant-supplied test assets and have no real-world stablecoin value.
+    if (MAINNET_MINTS.has(asset.mint)) return null;
+    return { ...asset, name: asset.name || asset.symbol };
 }
 
 function buildTransferRequest(recipient: string, asset: SolanaPaymentAsset, reference: string, memo: string): string {
@@ -241,7 +260,7 @@ function isExpectedPayment(
     const after = transaction.meta.postTokenBalances || [];
     const expected = toAtomicUnits(asset.amount);
     return after.some(post => {
-        if (post.mint !== asset.mint || post.owner !== recipient || post.uiTokenAmount.decimals !== 6) return false;
+        if (post.mint !== asset.mint || post.owner !== recipient || post.uiTokenAmount.decimals !== asset.decimals) return false;
         const pre = before.find(item => item.accountIndex === post.accountIndex);
         const delta = subtractUnsignedIntegers(post.uiTokenAmount.amount, pre?.uiTokenAmount.amount || '0');
         return delta === expected;
