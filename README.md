@@ -41,11 +41,11 @@ The confirmed record shows the payment and the receipt data attached to it. The 
 
 ## Download and install
 
-The package name is `just-payment-processing`, currently version `0.1.0`. Source is maintained at [BlueFootedPig/just-payment-processing](https://github.com/BlueFootedPig/just-payment-processing). A public npm listing is not assumed to exist yet.
+The existing preview was published as `0.1.0`; this stable release branch rebuilds the same payment code with package version `1.0.0`. Source is maintained at [BlueFootedPig/just-payment-processing](https://github.com/BlueFootedPig/just-payment-processing). A public npm listing is not assumed to exist yet.
 
 ### Install a downloaded module
 
-Download a release's `just-payment-processing-0.1.0.tgz` file, then install it into your application:
+Download a release's `just-payment-processing-1.0.0.tgz` file, then install it into your application:
 
 ```sh
 npm install ./downloads/just-payment-processing-0.1.0.tgz
