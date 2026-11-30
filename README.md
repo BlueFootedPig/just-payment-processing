@@ -41,7 +41,7 @@ The confirmed record shows the payment and the receipt data attached to it. The 
 
 ## Download and install
 
-The last published package archive is `0.1.0`; this branch targets package version `2.0.0`. Source is maintained at [BlueFootedPig/just-payment-processing](https://github.com/BlueFootedPig/just-payment-processing). A public npm listing is not assumed to exist yet.
+The last published package archive is `0.1.0`; this branch targets prerelease package version `2.0.0-rc.1`. Source is maintained at [BlueFootedPig/just-payment-processing](https://github.com/BlueFootedPig/just-payment-processing). A public npm listing is not assumed to exist yet.
 
 ### Install a downloaded module
 
