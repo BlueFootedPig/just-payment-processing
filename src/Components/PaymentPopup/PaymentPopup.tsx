@@ -335,7 +335,7 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
                         <select id="just-payment-blockchain" className="payment-popup-select" value={selectedChain}
                             onChange={event => setSelectedChain(event.target.value as 'algorand' | 'solana')} disabled={isProcessing}>
                             <option value="algorand">Algorand</option>
-                            <option value="solana">Solana MainNet</option>
+                            <option value="solana">{props.solana?.network === 'devnet' ? 'Solana Devnet' : 'Solana MainNet'}</option>
                         </select>
                     </div>
                 </div>}
