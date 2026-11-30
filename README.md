@@ -444,10 +444,13 @@ import {
   type PaymentResult
 } from 'just-payment-processing';
 
+// This merchant price list offers $5 in Algorand USDC or €7 in Algorand EURQ.
 const algorandStablecoins = [
-  createAlgorandStablecoinPayment('USDC', '5.00')
+  createAlgorandStablecoinPayment('USDC', '5.00'),
+  createAlgorandStablecoinPayment('EURQ', '7.00')
 ];
 
+// Solana may be configured with one option or several.
 const solanaStablecoins = [
   createSolanaStablecoinPayment('USDC', '5.00'),
   createSolanaStablecoinPayment('USDT', '5.00')
@@ -471,9 +474,9 @@ const solanaStablecoins = [
 />
 ```
 
-The browser controller accepts the same optional `solana` object in `JustPayment.init()` and `configure()`. Existing Algorand-only integrations need no changes. EURQ is euro-denominated: include it only for an EUR invoice, put `currency: 'EUR'` in the receipt, and set its payable amount in EUR. The checkout filters EURQ from USD invoices and filters USDC/USDT from EUR invoices; it does not perform currency conversion or assume a 1:1 rate.
+The browser controller accepts the same optional `solana` object in `JustPayment.init()` and `configure()`. Existing Algorand-only integrations need no changes. Each `assets` array is the merchant's price list for that chain: configure one supported token or several, and supply the exact amount to charge in each token. For example, the merchant can offer `5.00` USDC or `7.00` EURQ on Algorand. The selected option and checkout total show the supplied token amount. The `receipt.currency` field describes the merchant's order/invoice metadata; it does not filter payment choices or trigger conversion. This module performs no exchange-rate or market-price lookup.
 
-Algorand USDC uses Circle's TestNet/MainNet ASA identifiers. EURQ is the issuer-listed Algorand asset (ASA 2768422954), MainNet only, with six decimals. Solana accepts only native Circle USDC (mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`) and Tether USDT (mint `Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB`), both with six decimals. Matching a ticker without its canonical identifier is rejected. The optional Solana configuration is not included in the demo by default, and EURQ is marked disabled by default pending merchant and wallet validation.
+Algorand USDC uses Circle's TestNet/MainNet ASA identifiers. EURQ is the issuer-listed Algorand asset (ASA 2768422954), MainNet only, with six decimals. Solana accepts only native Circle USDC (mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`) and Tether USDT (mint `Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB`), both with six decimals. Matching a ticker without its canonical identifier is rejected. The optional Solana configuration is not included in the demo by default. EURQ is disabled by default in the metadata registry; include it explicitly in the merchant price list when you have validated its receiving wallet and merchant flow.
 
 Solana support currently targets Mainnet Beta. The payer wallet must support Solana Pay and have SOL for fees; creating a receiving token account may also require rent. The browser uses the public MainNet RPC unless `rpcUrl` is supplied, so a merchant can provide a suitable RPC endpoint. RPC polling can be rate limited or temporarily unavailable. A timeout does not prove that a transaction failed: inspect the wallet and chain before asking a customer to pay again. Merchants must independently verify the transaction and deduplicate the chain/network/transaction ID before fulfilling an order. This frontend does not provide an invoice database or server-side reconciliation.
 
