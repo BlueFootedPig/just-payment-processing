@@ -41,7 +41,7 @@ The confirmed record shows the payment and the receipt data attached to it. The 
 
 ## Download and install
 
-The package name is `just-payment-processing`, currently version `0.1.0`. Source is maintained at [BlueFootedPig/just-payment-processing](https://github.com/BlueFootedPig/just-payment-processing). A public npm listing is not assumed to exist yet.
+The last published package archive is `0.1.0`; this branch targets package version `2.0.0`. Source is maintained at [BlueFootedPig/just-payment-processing](https://github.com/BlueFootedPig/just-payment-processing). A public npm listing is not assumed to exist yet.
 
 ### Install a downloaded module
 
@@ -70,7 +70,7 @@ npm run build
 npm pack
 ```
 
-`npm pack` builds the library through the `prepack` script and produces `just-payment-processing-0.1.0.tgz`. The tarball includes the compiled module, TypeScript declarations, CSS, package metadata, and this README. Install it into another application using the local-file command above.
+`npm pack` builds the library through the `prepack` script and produces a tarball whose filename uses the version in `package.json`. The tarball includes the compiled module, TypeScript declarations, CSS, package metadata, and this README. Install it into another application using the local-file command above.
 
 To obtain the standalone source first:
 
@@ -474,7 +474,7 @@ const solanaStablecoins = [
 />
 ```
 
-The browser controller accepts the same optional `solana` object in `JustPayment.init()` and `configure()`. Existing Algorand-only integrations need no changes. Each `assets` array is the merchant's price list for that chain: configure one supported token or several, and supply the exact amount to charge in each token. For example, the merchant can offer `5.00` USDC or `7.00` EURQ on Algorand. The selected option and checkout total show the supplied token amount. The `receipt.currency` field describes the merchant's order/invoice metadata; it does not filter payment choices or trigger conversion. This module performs no exchange-rate or market-price lookup.
+The browser controller accepts the same optional `solana` object in `JustPayment.init()` and `configure()`. Existing Algorand-only runtime configuration remains supported. Since this 2.0 API adds Solana results to `PaymentResult`, TypeScript integrations that assume every result is Algorand should narrow on `result.chain`. Each `assets` array is the merchant's price list for that chain: configure one supported token or several, and supply the exact amount to charge in each token. For example, the merchant can offer `5.00` USDC or `7.00` EURQ on Algorand. The selected option and checkout total show the supplied token amount. The `receipt.currency` field describes the merchant's order/invoice metadata; it does not filter payment choices or trigger conversion. This module performs no exchange-rate or market-price lookup.
 
 Algorand USDC uses Circle's TestNet/MainNet ASA identifiers. EURQ is the issuer-listed Algorand asset (ASA 2768422954), MainNet only, with six decimals. Solana accepts only native Circle USDC (mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`) and Tether USDT (mint `Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB`), both with six decimals. Matching a ticker without its canonical identifier is rejected. The optional Solana configuration is not included in the demo by default. EURQ is disabled by default in the metadata registry; include it explicitly in the merchant price list when you have validated its receiving wallet and merchant flow.
 
