@@ -154,6 +154,7 @@ export default function SolanaPaymentPopup(props: SolanaPaymentPopupProps) {
                 <div className="payment-popup-header">
                     <div className="payment-popup-title">Solana Checkout</div>
                     <p>Pay directly to the merchant from your wallet on {network === 'devnet' ? 'Solana Devnet (test tokens)' : 'Solana Mainnet'}.</p>
+                    {network === 'devnet' && <p role="note">Switch your wallet to Devnet before approving. Devnet tokens have no real-world value.</p>}
                 </div>
                 <div className="payment-popup-form-group">
                     <label className="payment-popup-label" htmlFor="just-payment-solana-asset">Stablecoin</label>
