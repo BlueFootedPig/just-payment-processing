@@ -1,6 +1,6 @@
 # Just Payment Processing
 
-A browser checkout module for direct Algorand payments with a receipt attached to the payment transaction.
+A browser checkout module for direct Algorand and Solana payments with a receipt attached to each payment.
 
 Created by **bluefootedpig** · [MIT license](LICENSE) · [Download v0.1.0 preview](https://github.com/BlueFootedPig/just-payment-processing/releases/tag/v0.1.0) · **[Donate to support development](DONATE.md)**
 
@@ -12,7 +12,8 @@ The module connects an existing wallet; it does not create wallets or hold funds
 
 ## What it can do
 
-- Accept ALGO and Algorand Standard Assets (ASAs), including configured USDC assets.
+- Accept ALGO and configured Algorand Standard Assets (ASAs), including USDC and EURQ.
+- Accept Solana USDC and USDT on Mainnet, plus USDC and merchant-supplied test mints on Devnet.
 - Offer Pera and Exodus wallet adapters through TxnLab `use-wallet`.
 - Connect or restore a wallet session and continue to payment approval from one checkout action.
 - Submit the signed transaction and wait for confirmation.
@@ -22,7 +23,7 @@ The module connects an existing wallet; it does not create wallets or hold funds
 - Remember public wallet preferences locally, with an option to disable that memory.
 - Integrate through a React component or a browser controller with a React renderer.
 
-Current implementation: Algorand only. TestNet and MainNet configuration are available; the included demo is explicitly locked to TestNet. Pera has been exercised during development on TestNet. Other wallet, device, browser, and production combinations need their own end-to-end validation.
+Algorand checkout supports TestNet and MainNet. Solana checkout supports Mainnet and Devnet. The included Algorand demo is locked to TestNet. Wallet, device, browser, and production combinations need their own end-to-end validation.
 
 The module does not calculate exchange rates or tax, manage inventory or delivery, provide a hosted sale lookup service, or automate refunds.
 
@@ -33,7 +34,7 @@ The module does not calculate exchange rates or tax, manage inventory or deliver
 3. The customer chooses a supported asset and wallet, then clicks **Complete Pay**.
 4. Checkout restores the wallet session or asks the customer to connect.
 5. The customer separately approves the payment in their wallet. Connecting a wallet alone does not authorize payment.
-6. The signed transfer is submitted to Algorand with the receipt in its transaction note.
+6. The signed transfer is submitted to the selected chain, with the receipt attached in the chain's supported transaction data.
 7. After confirmation, checkout displays the transaction ID and invokes `onPaymentComplete`.
 8. The merchant verifies the payment and stores its reference against the order.
 
@@ -148,7 +149,8 @@ Generate a unique sale reference for each real order; the fixed reference above 
 | --- | --- |
 | `merchantWalletAddress` | Required receiving address. No merchant private key is needed by checkout. |
 | `assets` | Accepted assets with an explicit amount for each. Omitted or empty means there are no payable options. |
-| `network` | `testnet` or `mainnet`. Set this explicitly to restrict checkout to one network. |
+| `network` | Algorand `testnet` or `mainnet`; set explicitly to restrict Algorand checkout. |
+| `solana` | Optional Solana checkout config with its own merchant address, assets, `network` (`mainnet-beta` or `devnet`), and optional `rpcUrl`. |
 | `receipt` | Plain string or JSON object. A basic payment receipt is generated if omitted. |
 | `rememberWallet` | Defaults to enabled. Set `false` to stop checkout from writing its own wallet preference data. |
 | `mode` | `payment` (default) or `donation`. Donation mode provides an editable amount and mandatory acknowledgment. |
@@ -171,9 +173,9 @@ const assets = [{
 }];
 ```
 
-These USDC IDs are published by [Circle](https://www.circle.com/multi-chain-usdc/algorand). Asset IDs identify tokens on a specific network; matching a token's name or symbol is not sufficient verification.
+These Algorand USDC IDs are published by [Circle](https://www.circle.com/multi-chain-usdc/algorand). Asset IDs identify tokens on a specific network; matching a token's name or symbol is not sufficient verification.
 
-An asset without an ID for the selected network is hidden. If `network` is omitted, checkout derives the selectable networks from the accepted asset list and wallet preferences. For a TestNet-only integration, set `network: 'testnet'` and supply only TestNet IDs.
+An asset without an ID for the selected network is hidden. If `network` is omitted, checkout derives the selectable networks from the accepted asset list and wallet preferences. For a TestNet-only integration, set `network: 'testnet'` and supply only TestNet IDs. Algorand USDC has an included TestNet ID; EURQ is MainNet-only in the built-in registry. For a merchant-deployed test ASA, supply its TestNet ID in `assetIds.testnet`.
 
 ALGO uses asset ID `0` and six decimals:
 
@@ -188,9 +190,40 @@ const algoOption = {
 
 Prefer decimal strings. Each asset's `amount` is the actual amount charged in that asset, already including applicable tax. Checkout converts it to atomic units using `decimals`. It does not fetch prices, calculate conversions, or validate that your receipt totals reconcile. If offering multiple tokens, supply the correct amount for each; receipt line prices remain the merchant's supplied values.
 
+### Solana stablecoins and test mode
+
+Configure Solana independently from Algorand. The merchant supplies the amount for each accepted asset; checkout does not look up rates or convert currencies.
+
+```tsx
+<PaymentPopup
+  isOpen={isOpen}
+  onClose={() => setIsOpen(false)}
+  merchantWalletAddress="YOUR_MERCHANT_ALGORAND_ADDRESS"
+  network="testnet"
+  assets={[{
+    symbol: 'USDC', amount: '5.00', decimals: 6,
+    assetIds: { testnet: 10458941 }
+  }]}
+  solana={{
+    merchantWalletAddress: 'YOUR_MERCHANT_SOLANA_ADDRESS',
+    network: 'devnet',
+    assets: [{
+      symbol: 'USDC', name: 'USD Coin', amount: '5.00', decimals: 6,
+      mint: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU'
+    }]
+  }}
+  receipt={{ invoiceNumber: 'SALE-1001', total: '5.00' }}
+  onPaymentComplete={result => console.info(result)}
+/>
+```
+
+Solana USDC uses Circle's published Mainnet and Devnet mints. Solana USDT is configured for Mainnet; no issuer-backed USDT Devnet mint is included. To test another token on Devnet, pass its test mint as the `mint` for an accepted symbol such as USDT and provide its merchant-facing name. Devnet assets are test tokens with no real-world value. Mainnet checkout accepts only the canonical USDC and USDT mints, and rejects those Mainnet mints when configured for Devnet.
+
+The helper `createSolanaStablecoinPayment('USDC', '5.00', 'devnet')` selects the published Devnet USDC mint. For a merchant-controlled USDT test token, pass its test mint as the fourth argument. `createAlgorandStablecoinPayment('EURQ', '5.00', { testnet: YOUR_TEST_ASA_ID })` similarly adds a merchant-controlled Algorand test ASA ID. Set the selected network explicitly and use the wallet on that same network; the Solana Devnet payment link must be opened with a wallet switched to Devnet.
+
 ### Receipts, sales tax, and display
 
-The JSON receipt is serialized without removing internal fields and attached to the payment. Only selected fields are shown in the readable preview:
+The JSON receipt is serialized without removing internal fields and attached to the payment. Algorand stores it in the transaction note; Solana records it as a memo instruction. Only selected fields are shown in the readable preview:
 
 | Receipt field | Display behavior |
 | --- | --- |
