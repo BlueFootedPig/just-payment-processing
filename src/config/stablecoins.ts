@@ -95,7 +95,8 @@ export function createSolanaStablecoinPayment(
     testMint?: string
 ): SolanaPaymentAsset {
     const token = SOLANA_STABLECOINS[symbol];
-    const mint = token.mints[network] || (network === 'devnet' ? testMint : undefined);
+    const mints = token.mints as Partial<Record<SolanaNetwork, string>>;
+    const mint = mints[network] || (network === 'devnet' ? testMint : undefined);
     if (!mint) {
         throw new Error('No canonical ' + symbol + ' mint is configured for ' + network + '. Supply a merchant-controlled test mint for devnet.');
     }
