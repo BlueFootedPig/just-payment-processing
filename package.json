@@ -53,7 +53,8 @@
     "build:lib": "vite build",
     "test": "vitest run",
     "prepack": "npm run build:lib",
-    "pack:local": "npm pack"
+    "pack:local": "npm pack",
+    "prepare": "npm run build:lib"
   },
   "browserslist": {
     "production": [
