@@ -458,9 +458,21 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
 
 function hasSolanaAssets(props: PaymentPopupProps): boolean {
     if (!props.solana) return false;
+    const network = props.solana.network || 'mainnet-beta';
+    const mainnetMints = new Set([
+        SOLANA_STABLECOINS.USDC.mints['mainnet-beta'],
+        SOLANA_STABLECOINS.USDT.mints['mainnet-beta']
+    ]);
+    const devnetUsdcMint = SOLANA_STABLECOINS.USDC.mints.devnet;
+
     return props.solana.assets.some(asset => {
-        const canonical = Object.values(SOLANA_STABLECOINS).find(token => token.mint === asset.mint);
-        return canonical?.symbol === asset.symbol && asset.decimals === 6
+        const isSupportedMint = network === 'mainnet-beta'
+            ? (asset.symbol === 'USDC' && asset.mint === SOLANA_STABLECOINS.USDC.mints['mainnet-beta'])
+                || (asset.symbol === 'USDT' && asset.mint === SOLANA_STABLECOINS.USDT.mints['mainnet-beta'])
+            : (asset.symbol === 'USDC' && asset.mint === devnetUsdcMint)
+                || (!!asset.mint && !mainnetMints.has(asset.mint));
+
+        return isSupportedMint && asset.decimals === 6
             && /^(?:0|[1-9]\d*)(?:\.\d{1,6})?$/.test(asset.amount)
             && /[1-9]/.test(asset.amount.replace('.', ''));
     });
