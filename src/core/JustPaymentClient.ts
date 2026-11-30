@@ -1,9 +1,10 @@
-import { AlgorandNetwork, PaymentAsset, PaymentMode, PaymentReceipt, PaymentResult } from '../types/payment';
+import { AlgorandNetwork, PaymentAsset, PaymentMode, PaymentReceipt, PaymentResult, SolanaCheckoutConfig } from '../types/payment';
 
 export interface InitOptions {
     merchantWalletAddress: string;
     assets?: PaymentAsset[];
     network?: AlgorandNetwork;
+    solana?: SolanaCheckoutConfig;
     receipt?: PaymentReceipt;
     rememberWallet?: boolean;
     mode?: PaymentMode;

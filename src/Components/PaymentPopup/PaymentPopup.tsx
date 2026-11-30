@@ -5,7 +5,9 @@ import { WalletManager, WalletProvider, useNetwork, useWallet, type Wallet } fro
 import { pera } from '@txnlab/use-wallet-pera';
 import { exodus } from '@txnlab/use-wallet-exodus';
 import { getAlgorandConfig, getDefaultAlgorandNetwork } from '../../config/algorand';
-import { AlgorandNetwork, AlgorandWalletType, PaymentAsset, PaymentMode, PaymentReceipt, PaymentResult, ResolvedPaymentAsset } from '../../types/payment';
+import { AlgorandNetwork, AlgorandWalletType, PaymentAsset, PaymentMode, PaymentReceipt, PaymentResult, ResolvedPaymentAsset, SolanaCheckoutConfig } from '../../types/payment';
+import SolanaPaymentPopup from './SolanaPaymentPopup';
+import { SOLANA_STABLECOINS } from '../../config/stablecoins';
 import { resolvePaymentAssets, toAtomicUnits } from '../../utils/paymentAssets';
 import { createAlgorandPaymentResult } from '../../utils/paymentResult';
 import { createDefaultReceipt, encodeReceiptNote, serializeReceipt } from '../../utils/receipt';
@@ -20,6 +22,7 @@ export interface PaymentPopupProps {
     assets?: PaymentAsset[];
     merchantWalletAddress: string;
     network?: AlgorandNetwork;
+    solana?: SolanaCheckoutConfig;
     receipt?: PaymentReceipt;
     rememberWallet?: boolean;
     mode?: PaymentMode;
@@ -81,6 +84,7 @@ function PaymentPopup(props: PaymentPopupProps) {
 }
 
 function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: AlgorandNetwork; walletManager: WalletManager }) {
+    const [selectedChain, setSelectedChain] = React.useState<'algorand' | 'solana'>(() => isSolanaConfigured(props) && !props.assets?.length ? 'solana' : 'algorand');
     const { activeNetwork, setActiveNetwork } = useNetwork();
     const { wallets, activeWallet, activeAddress } = useWallet();
     const [selectedNetwork, setSelectedNetwork] = React.useState<AlgorandNetwork>(props.initialNetwork);
@@ -119,7 +123,7 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
             setSelectedAssetKey(resolvedAssets[0]?.key || '');
             setSelectedWalletType(getInitialWalletType(selectedNetworkFromProps));
         }
-    }, [props.assets, props.network, selectedAssetKey, selectedNetwork]);
+    }, [props.assets, props.network, getReceiptCurrency(props.receipt), selectedAssetKey, selectedNetwork]);
 
     React.useEffect(() => {
         if (activeNetwork !== selectedNetwork) {
@@ -131,6 +135,17 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
     }, [activeNetwork, selectedNetwork, setActiveNetwork]);
 
     if (!props.isOpen) return null;
+    if (selectedChain === 'solana' && isSolanaConfigured(props) && props.solana) {
+        return <SolanaPaymentPopup
+            merchantWalletAddress={props.solana.merchantWalletAddress}
+            assets={props.solana.assets}
+            network={props.solana.network}
+            rpcUrl={props.solana.rpcUrl}
+            receipt={props.receipt}
+            onPaymentComplete={props.onPaymentComplete}
+            onBack={() => props.assets?.length ? setSelectedChain('algorand') : props.onClose()}
+        />;
+    }
 
     const networkConfig = getAlgorandConfig(selectedNetwork);
     const availableNetworks = getAvailableNetworks(props);
@@ -314,6 +329,17 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
                     {isDonation && <p className="payment-donation-description">Choose your contribution. No goods or gifts are included.</p>}
                 </div>
 
+                {isSolanaConfigured(props) && <div className="payment-popup-form-row">
+                    <div className="payment-popup-form-group">
+                        <label className="payment-popup-label" htmlFor="just-payment-blockchain">Blockchain</label>
+                        <select id="just-payment-blockchain" className="payment-popup-select" value={selectedChain}
+                            onChange={event => setSelectedChain(event.target.value as 'algorand' | 'solana')} disabled={isProcessing}>
+                            <option value="algorand">Algorand</option>
+                            <option value="solana">Solana MainNet</option>
+                        </select>
+                    </div>
+                </div>}
+
                 <div className="payment-popup-form-row">
                     <div className="payment-popup-form-group">
                         <label className="payment-popup-label" htmlFor="just-payment-chain">Chain</label>
@@ -430,6 +456,21 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
     );
 }
 
+function isSolanaConfigured(props: PaymentPopupProps): boolean {
+    if (!props.solana) return false;
+    const invoiceCurrency = getReceiptCurrency(props.receipt);
+    if (invoiceCurrency && invoiceCurrency !== 'USD') return false;
+    const configured = props.solana.assets.filter(asset => {
+        const canonical = Object.values(SOLANA_STABLECOINS).find(token => token.mint === asset.mint);
+        return canonical?.symbol === asset.symbol && asset.decimals === 6
+            && /^(?:0|[1-9]\d*)(?:\.\d{1,6})?$/.test(asset.amount)
+            && /[1-9]/.test(asset.amount.replace('.', ''));
+    });
+    const configuredMints = new Set(configured.map(asset => asset.mint));
+    const requiredMints = Object.values(SOLANA_STABLECOINS).map(asset => asset.mint);
+    return requiredMints.every(mint => configuredMints.has(mint));
+}
+
 function getInitialNetwork(props: PaymentPopupProps): AlgorandNetwork {
     if (props.network) {
         return props.network;
@@ -459,7 +500,19 @@ function getAvailableNetworks(props: PaymentPopupProps): AlgorandNetwork[] {
 }
 
 function getResolvedAssets(props: PaymentPopupProps, network: AlgorandNetwork): ResolvedPaymentAsset[] {
-    return resolvePaymentAssets(props.assets, network);
+    const invoiceCurrency = getReceiptCurrency(props.receipt);
+    return resolvePaymentAssets(props.assets, network).filter(asset => {
+        if (!invoiceCurrency) return asset.symbol.toUpperCase() !== 'EURQ';
+        if (asset.symbol.toUpperCase() === 'EURQ') return invoiceCurrency === 'EUR';
+        if (asset.symbol.toUpperCase() === 'USDC' || asset.symbol.toUpperCase() === 'USDT') return invoiceCurrency === 'USD';
+        return true;
+    });
+}
+
+function getReceiptCurrency(receipt?: PaymentReceipt): string | undefined {
+    if (!receipt || typeof receipt === 'string') return undefined;
+    const currency = receipt.currency;
+    return typeof currency === 'string' ? currency.toUpperCase() : undefined;
 }
 
 function getSelectedAsset(props: PaymentPopupProps, network: AlgorandNetwork, selectedAssetKey: string): ResolvedPaymentAsset | undefined {

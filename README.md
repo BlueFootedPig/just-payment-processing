@@ -428,3 +428,53 @@ See [npm's installation documentation](https://docs.npmjs.com/cli/install/) for 
 MIT licensed. Copyright (c) 2026 **bluefootedpig**. See [LICENSE](LICENSE) for the terms. Dependencies have their own licenses and notices. Donations are voluntary and are not required to use the module under its license.
 
 Architecture, product constraints, and maintenance guidance are preserved in `MAINTAINERS.md` in the source repository. That contributor-only file is not included in the installable tarball.
+
+
+## Multi-chain stablecoin checkout
+
+The checkout preserves the existing Algorand props and adds an optional Solana configuration. Solana uses the Solana Pay transfer-request URL: the payer's compatible wallet signs and sends a direct SPL-token transfer to the merchant. The request includes the exact amount, canonical mint, unique reference, and a compact public memo. Checkout polls Solana RPC for a finalized transaction and checks the reference, memo, recipient-owned token balance delta, mint, and exact amount before calling `onPaymentComplete`.
+
+The canonical stablecoin registry is exported as `ALGORAND_STABLECOINS` and `SOLANA_STABLECOINS`. Use the helpers to build asset options with exact decimal-string amounts:
+
+```tsx
+import {
+  PaymentPopup,
+  createAlgorandStablecoinPayment,
+  createSolanaStablecoinPayment,
+  type PaymentResult
+} from 'just-payment-processing';
+
+const algorandStablecoins = [
+  createAlgorandStablecoinPayment('USDC', '5.00')
+];
+
+const solanaStablecoins = [
+  createSolanaStablecoinPayment('USDC', '5.00'),
+  createSolanaStablecoinPayment('USDT', '5.00')
+];
+
+<PaymentPopup
+  merchantWalletAddress="YOUR_ALGORAND_MERCHANT_ADDRESS"
+  assets={algorandStablecoins}
+  solana={{
+    merchantWalletAddress: 'YOUR_SOLANA_MERCHANT_ADDRESS',
+    assets: solanaStablecoins
+  }}
+  receipt={{ invoiceNumber: 'SALE-1002', total: '5.00', currency: 'USD' }}
+  isOpen={isOpen}
+  onClose={onClose}
+  onPaymentComplete={(result: PaymentResult) => {
+    // Persist chain + network + transaction ID and verify against the order
+    // before fulfillment. The browser callback is not an order ledger.
+    console.info(result.chain, result.network, result.transaction.id);
+  }}
+/>
+```
+
+The browser controller accepts the same optional `solana` object in `JustPayment.init()` and `configure()`. Existing Algorand-only integrations need no changes. EURQ is euro-denominated: include it only for an EUR invoice, put `currency: 'EUR'` in the receipt, and set its payable amount in EUR. The checkout filters EURQ from USD invoices and filters USDC/USDT from EUR invoices; it does not perform currency conversion or assume a 1:1 rate.
+
+Algorand USDC uses Circle's TestNet/MainNet ASA identifiers. EURQ is the issuer-listed Algorand asset (ASA 2768422954), MainNet only, with six decimals. Solana accepts only native Circle USDC (mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`) and Tether USDT (mint `Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB`), both with six decimals. Matching a ticker without its canonical identifier is rejected. The optional Solana configuration is not included in the demo by default, and EURQ is marked disabled by default pending merchant and wallet validation.
+
+Solana support currently targets Mainnet Beta. The payer wallet must support Solana Pay and have SOL for fees; creating a receiving token account may also require rent. The browser uses the public MainNet RPC unless `rpcUrl` is supplied, so a merchant can provide a suitable RPC endpoint. RPC polling can be rate limited or temporarily unavailable. A timeout does not prove that a transaction failed: inspect the wallet and chain before asking a customer to pay again. Merchants must independently verify the transaction and deduplicate the chain/network/transaction ID before fulfilling an order. This frontend does not provide an invoice database or server-side reconciliation.
+
+The Solana Pay memo and Algorand transaction note are public chain data. Use a short, non-sensitive invoice reference; do not place personal or confidential order details on-chain. Stablecoin tickers and issuer identifiers do not guarantee peg stability, liquidity, redemption access, or wallet support. Confirm current issuer status and merchant receiving-wallet compatibility before enabling an asset for real payments.
