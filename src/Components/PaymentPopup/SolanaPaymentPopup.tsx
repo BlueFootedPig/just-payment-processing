@@ -8,6 +8,7 @@ import {
 import { serializeReceipt } from '../../utils/receipt';
 import { SOLANA_STABLECOINS } from '../../config/stablecoins';
 import { createSolanaPaymentResult } from '../../utils/solanaPaymentResult';
+import logo from '../../logo.svg';
 
 interface SolanaPaymentPopupProps {
     merchantWalletAddress: string;
@@ -153,9 +154,8 @@ export default function SolanaPaymentPopup(props: SolanaPaymentPopupProps) {
             <div className="payment-popup-container">
                 <button className="payment-popup-close" onClick={props.onClose} aria-label="Close payment popup">&times;</button>
                 <div className="payment-popup-header">
-                    <div className="payment-popup-title">Solana Checkout</div>
-                    <p>Pay directly to the merchant from your wallet on {network === 'devnet' ? 'Solana Devnet (test tokens)' : 'Solana Mainnet'}.</p>
-                    {network === 'devnet' && <p role="note">Switch your wallet to Devnet before approving. Devnet tokens have no real-world value.</p>}
+                    <img src={logo} className="payment-popup-logo" alt="Logo" />
+                    <div className="payment-popup-title">Secure Checkout</div>
                 </div>
                 <div className="payment-popup-form-row">
                     <div className="payment-popup-form-group">
@@ -167,15 +167,17 @@ export default function SolanaPaymentPopup(props: SolanaPaymentPopupProps) {
                         </select>
                     </div>
                 </div>
-                <div className="payment-popup-form-group">
-                    <label className="payment-popup-label" htmlFor="just-payment-solana-asset">Asset</label>
-                    <select id="just-payment-solana-asset" className="payment-popup-select"
-                        value={selectedAsset?.mint || ''} onChange={handleAssetChange}
-                        disabled={!assets.length || isWaiting}>
-                        {assets.map(asset => (
-                            <option key={asset.mint} value={asset.mint}>{asset.name} - {asset.amount} {asset.symbol}</option>
-                        ))}
-                    </select>
+                <div className="payment-popup-form-row">
+                    <div className="payment-popup-form-group">
+                        <label className="payment-popup-label" htmlFor="just-payment-solana-asset">Asset</label>
+                        <select id="just-payment-solana-asset" className="payment-popup-select"
+                            value={selectedAsset?.mint || ''} onChange={handleAssetChange}
+                            disabled={!assets.length || isWaiting}>
+                            {assets.map(asset => (
+                                <option key={asset.mint} value={asset.mint}>{asset.name} - {asset.amount} {asset.symbol}</option>
+                            ))}
+                        </select>
+                    </div>
                 </div>
                 <div className="payment-popup-amount-display">
                     {selectedAsset ? selectedAsset.amount + ' ' + selectedAsset.symbol : 'No supported Solana stablecoins configured'}
@@ -184,15 +186,17 @@ export default function SolanaPaymentPopup(props: SolanaPaymentPopupProps) {
                     <label className="payment-popup-label">Merchant Wallet</label>
                     <div className="payment-popup-address">{props.merchantWalletAddress}</div>
                 </div>
-                <p className="payment-popup-solana-help">
-                    Your wallet pays the network fee. If it needs to create a token account to receive this stablecoin,
-                    your wallet may also charge the account setup rent.
+                <p className="payment-popup-solana-help" role="note">
+                    {network === 'devnet' ? 'Solana Devnet test tokens have no real-world value. ' : ''}
+                    Your wallet pays the network fee. Creating a token account to receive this stablecoin may also require account setup rent.
                 </p>
-                {selectedAsset && paymentUrl && !completed.current && (
-                    <a className="payment-popup-button payment-popup-solana-link" href={paymentUrl} onClick={startPayment}>
-                        {isWaiting ? 'Open wallet again' : 'Pay with Solana wallet'}
-                    </a>
-                )}
+                <div className="payment-popup-actions">
+                    {selectedAsset && paymentUrl && !completed.current && (
+                        <a className="payment-popup-button payment-popup-solana-link" href={paymentUrl} onClick={startPayment}>
+                            {isWaiting ? 'Open wallet again' : 'Complete Pay'}
+                        </a>
+                    )}
+                </div>
                 {isWaiting && <div className="payment-popup-wallet-hint">Invoice reference: {reference}</div>}
                 <div role="status" className={'payment-popup-status ' + (completed.current ? 'success' : hasError ? 'error' : '')}>
                     {status}
