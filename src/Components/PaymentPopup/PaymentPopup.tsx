@@ -85,6 +85,7 @@ function PaymentPopup(props: PaymentPopupProps) {
 
 function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: AlgorandNetwork; walletManager: WalletManager }) {
     const [selectedChain, setSelectedChain] = React.useState<'algorand' | 'solana'>(() => hasSolanaAssets(props) && !props.assets?.length ? 'solana' : 'algorand');
+    const [solanaBusy, setSolanaBusy] = React.useState(false);
     const { activeNetwork, setActiveNetwork } = useNetwork();
     const { wallets, activeWallet, activeAddress } = useWallet();
     const [selectedNetwork, setSelectedNetwork] = React.useState<AlgorandNetwork>(props.initialNetwork);
@@ -136,16 +137,29 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
 
     if (!props.isOpen) return null;
     if (selectedChain === 'solana' && hasSolanaAssets(props) && props.solana) {
-        return <SolanaPaymentPopup
-            merchantWalletAddress={props.solana.merchantWalletAddress}
-            assets={props.solana.assets}
-            network={props.solana.network}
-            rpcUrl={props.solana.rpcUrl}
-            receipt={props.receipt}
-            onPaymentComplete={props.onPaymentComplete}
-            onBack={() => props.assets?.length ? setSelectedChain('algorand') : props.onClose()}
-            onClose={props.onClose}
-        />;
+        return (
+            <PaymentPopupFrame
+                onClose={props.onClose}
+                mode={props.mode}
+                selectedChain={selectedChain}
+                hasSolana={hasSolanaAssets(props)}
+                isProcessing={solanaBusy}
+                onChainChange={chain => {
+                    setSolanaBusy(false);
+                    setSelectedChain(chain);
+                }}
+            >
+                <SolanaPaymentPopup
+                    merchantWalletAddress={props.solana.merchantWalletAddress}
+                    assets={props.solana.assets}
+                    network={props.solana.network}
+                    rpcUrl={props.solana.rpcUrl}
+                    receipt={props.receipt}
+                    onPaymentComplete={props.onPaymentComplete}
+                    onBusyChange={setSolanaBusy}
+                />
+            </PaymentPopupFrame>
+        );
     }
 
     const networkConfig = getAlgorandConfig(selectedNetwork);
@@ -319,28 +333,14 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
     };
 
     return (
-        <div className="payment-popup-overlay">
-            <div className={`payment-popup-container${isDonation ? ' payment-popup-donation' : ''}`}>
-                <button className="payment-popup-close" onClick={props.onClose}>&times;</button>
-
-                <div className="payment-popup-header">
-                    {!isDonation && <img src={logo} className="payment-popup-logo" alt="Logo" />}
-                    {isDonation && <span className="payment-donation-badge">Donation mode</span>}
-                    <div className="payment-popup-title">{isDonation ? 'Make a donation' : 'Secure Checkout'}</div>
-                    {isDonation && <p className="payment-donation-description">Choose your contribution. No goods or gifts are included.</p>}
-                </div>
-
-                {hasSolanaAssets(props) && <div className="payment-popup-form-row">
-                    <div className="payment-popup-form-group">
-                        <label className="payment-popup-label" htmlFor="just-payment-blockchain">Blockchain</label>
-                        <select id="just-payment-blockchain" className="payment-popup-select" value={selectedChain}
-                            onChange={event => setSelectedChain(event.target.value as 'algorand' | 'solana')} disabled={isProcessing}>
-                            <option value="algorand">Algorand</option>
-                            <option value="solana">{props.solana?.network === 'devnet' ? 'Solana Devnet' : 'Solana MainNet'}</option>
-                        </select>
-                    </div>
-                </div>}
-
+        <PaymentPopupFrame
+            onClose={props.onClose}
+            mode={props.mode}
+            selectedChain={selectedChain}
+            hasSolana={hasSolanaAssets(props)}
+            isProcessing={isProcessing}
+            onChainChange={setSelectedChain}
+        >
                 <div className="payment-popup-form-row">
                     <div className="payment-popup-form-group">
                         <label className="payment-popup-label" htmlFor="just-payment-chain">Chain</label>
@@ -452,6 +452,42 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
                         Remembered {selectedWalletLabel}: {formatAddress(rememberedWallet.address)}
                     </div>
                 )}
+        </PaymentPopupFrame>
+    );
+}
+
+function PaymentPopupFrame(props: {
+    children: React.ReactNode;
+    onClose: () => void;
+    mode?: PaymentMode;
+    selectedChain: 'algorand' | 'solana';
+    hasSolana: boolean;
+    isProcessing: boolean;
+    onChainChange: (chain: 'algorand' | 'solana') => void;
+}) {
+    const isDonation = props.mode === 'donation';
+
+    return (
+        <div className="payment-popup-overlay">
+            <div className={`payment-popup-container${isDonation ? ' payment-popup-donation' : ''}`}>
+                <button className="payment-popup-close" onClick={props.onClose} aria-label="Close payment popup">&times;</button>
+                <div className="payment-popup-header">
+                    {!isDonation && <img src={logo} className="payment-popup-logo" alt="Logo" />}
+                    {isDonation && <span className="payment-donation-badge">Donation mode</span>}
+                    <div className="payment-popup-title">{isDonation ? 'Make a donation' : 'Secure Checkout'}</div>
+                    {isDonation && <p className="payment-donation-description">Choose your contribution. No goods or gifts are included.</p>}
+                </div>
+                {props.hasSolana && <div className="payment-popup-form-row">
+                    <div className="payment-popup-form-group">
+                        <label className="payment-popup-label" htmlFor="just-payment-blockchain">Blockchain</label>
+                        <select id="just-payment-blockchain" className="payment-popup-select" value={props.selectedChain}
+                            onChange={event => props.onChainChange(event.target.value as 'algorand' | 'solana')} disabled={props.isProcessing}>
+                            <option value="algorand">Algorand</option>
+                            <option value="solana">Solana</option>
+                        </select>
+                    </div>
+                </div>}
+                {props.children}
             </div>
         </div>
     );
