@@ -155,6 +155,8 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
                     network={props.solana.network}
                     rpcUrl={props.solana.rpcUrl}
                     receipt={props.receipt}
+                    mode={props.mode}
+                    donationDefaultAmount={props.donationDefaultAmount}
                     onPaymentComplete={props.onPaymentComplete}
                     onBusyChange={setSolanaBusy}
                 />
