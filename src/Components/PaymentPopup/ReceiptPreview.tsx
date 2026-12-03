@@ -5,7 +5,7 @@ function text(value: PaymentReceiptValue | undefined): string {
     return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 }
 
-export default function ReceiptPreview({ receipt, asset }: { receipt: PaymentReceipt; asset: ResolvedPaymentAsset }) {
+export default function ReceiptPreview({ receipt, asset }: { receipt: PaymentReceipt; asset: Pick<ResolvedPaymentAsset, 'amount' | 'symbol'> }) {
     let displayReceipt = receipt;
     if (typeof receipt === 'string') {
         try {

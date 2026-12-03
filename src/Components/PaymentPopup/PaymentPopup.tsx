@@ -5,14 +5,16 @@ import { WalletManager, WalletProvider, useNetwork, useWallet, type Wallet } fro
 import { pera } from '@txnlab/use-wallet-pera';
 import { exodus } from '@txnlab/use-wallet-exodus';
 import { getAlgorandConfig, getDefaultAlgorandNetwork } from '../../config/algorand';
-import { AlgorandNetwork, AlgorandWalletType, PaymentAsset, PaymentMode, PaymentReceipt, PaymentResult, ResolvedPaymentAsset } from '../../types/payment';
+import { AlgorandNetwork, AlgorandWalletType, PaymentAsset, PaymentMode, PaymentReceipt, PaymentResult, ResolvedPaymentAsset, SolanaCheckoutConfig } from '../../types/payment';
+import SolanaPaymentAdapter from './SolanaPaymentAdapter';
+import PaymentForm from './PaymentForm';
+import { SOLANA_STABLECOINS } from '../../config/stablecoins';
 import { resolvePaymentAssets, toAtomicUnits } from '../../utils/paymentAssets';
 import { createAlgorandPaymentResult } from '../../utils/paymentResult';
 import { createDefaultReceipt, encodeReceiptNote, serializeReceipt } from '../../utils/receipt';
 import { getPreferredAlgorandNetwork, getRememberedAlgorandWallet, rememberWallet } from '../../utils/walletMemory';
 import logo from '../../logo.svg'; // Using standard React logo as App Logo
-import ReceiptPreview from './ReceiptPreview';
-import { createDonationReceipt, DONATION_ACKNOWLEDGMENT } from '../../utils/donation';
+import { createDonationReceipt } from '../../utils/donation';
 
 export interface PaymentPopupProps {
     isOpen: boolean;
@@ -20,6 +22,7 @@ export interface PaymentPopupProps {
     assets?: PaymentAsset[];
     merchantWalletAddress: string;
     network?: AlgorandNetwork;
+    solana?: SolanaCheckoutConfig;
     receipt?: PaymentReceipt;
     rememberWallet?: boolean;
     mode?: PaymentMode;
@@ -81,6 +84,8 @@ function PaymentPopup(props: PaymentPopupProps) {
 }
 
 function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: AlgorandNetwork; walletManager: WalletManager }) {
+    const [selectedChain, setSelectedChain] = React.useState<'algorand' | 'solana'>(() => hasSolanaAssets(props) && !props.assets?.length ? 'solana' : 'algorand');
+    const [solanaBusy, setSolanaBusy] = React.useState(false);
     const { activeNetwork, setActiveNetwork } = useNetwork();
     const { wallets, activeWallet, activeAddress } = useWallet();
     const [selectedNetwork, setSelectedNetwork] = React.useState<AlgorandNetwork>(props.initialNetwork);
@@ -131,6 +136,34 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
     }, [activeNetwork, selectedNetwork, setActiveNetwork]);
 
     if (!props.isOpen) return null;
+    if (selectedChain === 'solana' && hasSolanaAssets(props) && props.solana) {
+        return (
+            <PaymentPopupFrame
+                onClose={props.onClose}
+                mode={props.mode}
+                selectedChain={selectedChain}
+                hasSolana={hasSolanaAssets(props)}
+                hasAlgorand={getAvailableNetworks(props).some(network => getResolvedAssets(props, network).length > 0)}
+                isProcessing={solanaBusy}
+                onChainChange={chain => {
+                    setSolanaBusy(false);
+                    setSelectedChain(chain);
+                }}
+            >
+                <SolanaPaymentAdapter
+                    merchantWalletAddress={props.solana.merchantWalletAddress}
+                    assets={props.solana.assets}
+                    network={props.solana.network}
+                    rpcUrl={props.solana.rpcUrl}
+                    receipt={props.receipt}
+                    mode={props.mode}
+                    donationDefaultAmount={props.donationDefaultAmount}
+                    onPaymentComplete={props.onPaymentComplete}
+                    onBusyChange={setSolanaBusy}
+                >{model => <PaymentForm {...model} />}</SolanaPaymentAdapter>
+            </PaymentPopupFrame>
+        );
+    }
 
     const networkConfig = getAlgorandConfig(selectedNetwork);
     const availableNetworks = getAvailableNetworks(props);
@@ -142,7 +175,6 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
         try { toAtomicUnits(donationAmount, selectedAsset.decimals); }
         catch { donationAmountIsValid = false; }
     }
-    const hasAssets = supportedAssets.length > 0;
     const receiptPreview = selectedAsset ? getReceipt(props, selectedAsset, donationAcknowledged) : null;
     const orderedWalletOptions = getOrderedWalletOptions(selectedNetwork);
     const selectedWallet = wallets.find(wallet => wallet.id === selectedWalletType);
@@ -150,8 +182,8 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
     const selectedWalletLabel = orderedWalletOptions.find(wallet => wallet.id === selectedWalletType)?.label || 'Wallet';
     const connectedDisplayAddress = activeWallet?.id === selectedWalletType ? activeAddress : null;
 
-    const handleNetworkChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        const nextNetwork = e.target.value as AlgorandNetwork;
+    const handleNetworkChange = (value: string) => {
+        const nextNetwork = value as AlgorandNetwork;
         const nextAssets = getResolvedAssets(props, nextNetwork);
 
         setSelectedNetwork(nextNetwork);
@@ -162,15 +194,15 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
         setIsSuccess(false);
     };
 
-    const handleAssetChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        setSelectedAssetKey(e.target.value);
+    const handleAssetChange = (value: string) => {
+        setSelectedAssetKey(value);
         setDonationAcknowledged(false);
         setStatus('');
         setIsSuccess(false);
     };
 
-    const handleWalletChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        setSelectedWalletType(e.target.value as AlgorandWalletType);
+    const handleWalletChange = (value: string) => {
+        setSelectedWalletType(value as AlgorandWalletType);
         setDonationAcknowledged(false);
         setStatus('');
         setIsSuccess(false);
@@ -303,131 +335,105 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
     };
 
     return (
+        <PaymentPopupFrame
+            onClose={props.onClose}
+            mode={props.mode}
+            selectedChain={selectedChain}
+            hasSolana={hasSolanaAssets(props)}
+            hasAlgorand={getAvailableNetworks(props).some(network => getResolvedAssets(props, network).length > 0)}
+            isProcessing={isProcessing}
+            onChainChange={setSelectedChain}
+        >
+            <PaymentForm
+                networks={availableNetworks.map(value => ({ value, label: getAlgorandConfig(value).label }))}
+                network={selectedNetwork}
+                onNetworkChange={handleNetworkChange}
+                wallets={orderedWalletOptions.map(wallet => ({ value: wallet.id, label: getRememberedAlgorandWallet(selectedNetwork, wallet.id) ? `${wallet.label} remembered` : wallet.label }))}
+                wallet={selectedWalletType}
+                onWalletChange={handleWalletChange}
+                assets={supportedAssets.map(asset => ({ value: asset.key, label: isDonation ? `${asset.name} (${asset.symbol})` : `${asset.name} - ${asset.amount} ${asset.symbol}` }))}
+                assetKey={selectedAssetKey}
+                onAssetChange={handleAssetChange}
+                asset={selectedAsset}
+                recipient={props.merchantWalletAddress}
+                receipt={receiptPreview}
+                isDonation={isDonation}
+                donationAmount={donationAmount}
+                onAmountChange={value => { setDonationAmount(value); setDonationAcknowledged(false); setStatus(''); setHasError(false); }}
+                amountIsValid={donationAmountIsValid}
+                acknowledged={donationAcknowledged}
+                onAcknowledgedChange={setDonationAcknowledged}
+                busy={isProcessing}
+                success={isSuccess}
+                error={hasError}
+                status={status}
+                onPay={handleApproveClick}
+                walletHint={connectedDisplayAddress
+                    ? `Connected ${selectedWalletLabel}: ${formatAddress(connectedDisplayAddress)}`
+                    : rememberedWallet ? `Remembered ${selectedWalletLabel}: ${formatAddress(rememberedWallet.address)}` : undefined}
+            />
+        </PaymentPopupFrame>
+    );
+}
+
+function PaymentPopupFrame(props: {
+    children: React.ReactNode;
+    onClose: () => void;
+    mode?: PaymentMode;
+    selectedChain: 'algorand' | 'solana';
+    hasSolana: boolean;
+    hasAlgorand: boolean;
+    isProcessing: boolean;
+    onChainChange: (chain: 'algorand' | 'solana') => void;
+}) {
+    const isDonation = props.mode === 'donation';
+
+    return (
         <div className="payment-popup-overlay">
             <div className={`payment-popup-container${isDonation ? ' payment-popup-donation' : ''}`}>
-                <button className="payment-popup-close" onClick={props.onClose}>&times;</button>
-
+                <button className="payment-popup-close" onClick={props.onClose} aria-label="Close payment popup">&times;</button>
                 <div className="payment-popup-header">
                     {!isDonation && <img src={logo} className="payment-popup-logo" alt="Logo" />}
                     {isDonation && <span className="payment-donation-badge">Donation mode</span>}
                     <div className="payment-popup-title">{isDonation ? 'Make a donation' : 'Secure Checkout'}</div>
                     {isDonation && <p className="payment-donation-description">Choose your contribution. No goods or gifts are included.</p>}
                 </div>
-
-                <div className="payment-popup-form-row">
+                {props.hasSolana && <div className="payment-popup-form-row">
                     <div className="payment-popup-form-group">
-                        <label className="payment-popup-label" htmlFor="just-payment-chain">Chain</label>
-                        <select
-                            id="just-payment-chain"
-                            className="payment-popup-select"
-                            value={selectedNetwork}
-                            onChange={handleNetworkChange}
-                            disabled={availableNetworks.length <= 1 || isProcessing}
-                        >
-                            {availableNetworks.map(availableNetwork => (
-                                <option key={availableNetwork} value={availableNetwork}>
-                                    {getAlgorandConfig(availableNetwork).label}
-                                </option>
-                            ))}
+                        <label className="payment-popup-label" htmlFor="just-payment-blockchain">Blockchain</label>
+                        <select id="just-payment-blockchain" className="payment-popup-select" value={props.selectedChain}
+                            onChange={event => props.onChainChange(event.target.value as 'algorand' | 'solana')} disabled={props.isProcessing}>
+                            {props.hasAlgorand && <option value="algorand">Algorand</option>}
+                            <option value="solana">Solana (SOL network)</option>
                         </select>
                     </div>
-                    <div className="payment-popup-form-group">
-                        <label className="payment-popup-label" htmlFor="just-payment-wallet">Wallet</label>
-                        <select
-                            id="just-payment-wallet"
-                            className="payment-popup-select"
-                            value={selectedWalletType}
-                            onChange={handleWalletChange}
-                            disabled={isProcessing}
-                        >
-                            {orderedWalletOptions.map(wallet => (
-                                <option key={wallet.id} value={wallet.id}>
-                                    {getRememberedAlgorandWallet(selectedNetwork, wallet.id) ? `${wallet.label} remembered` : wallet.label}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
-
-                <div className="payment-popup-form-row">
-                    <div className="payment-popup-form-group">
-                        <label className="payment-popup-label" htmlFor="just-payment-asset">Asset</label>
-                        <select
-                            id="just-payment-asset"
-                            className="payment-popup-select"
-                            value={selectedAssetKey}
-                            onChange={handleAssetChange}
-                            disabled={!hasAssets || isProcessing}
-                        >
-                            {supportedAssets.map(asset => (
-                                <option key={asset.key} value={asset.key}>
-                                    {isDonation ? `${asset.name} (${asset.symbol})` : `${asset.name} - ${asset.amount} ${asset.symbol}`}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
-
-                {isDonation && selectedAsset && (
-                    <div className="payment-popup-form-group">
-                        <label className="payment-popup-label" htmlFor="donation-amount">Donation amount ({selectedAsset.symbol})</label>
-                        <input id="donation-amount" className="payment-popup-input" inputMode="decimal"
-                            value={donationAmount} disabled={isProcessing || isSuccess} aria-invalid={!donationAmountIsValid}
-                            onChange={event => {
-                                setDonationAmount(event.target.value);
-                                setDonationAcknowledged(false);
-                                setStatus('');
-                                setHasError(false);
-                            }} />
-                        {!donationAmountIsValid && <span className="payment-donation-validation">Enter a positive amount with up to {selectedAsset.decimals} decimal places.</span>}
-                    </div>
-                )}
-
-                {!isDonation && <div className="payment-popup-amount-display">
-                    {selectedAsset ? `${selectedAsset.amount} ${selectedAsset.symbol}` : 'Unsupported asset'}
                 </div>}
-
-                <div className="payment-popup-form-group">
-                    <label className="payment-popup-label">{isDonation ? 'Donation recipient' : 'Merchant Wallet'}</label>
-                    <div className="payment-popup-address">{props.merchantWalletAddress}</div>
-                </div>
-
-                {receiptPreview && selectedAsset && (
-                    <div className="payment-popup-form-group">
-                        <label className="payment-popup-label">Receipt Note</label>
-                        <ReceiptPreview receipt={receiptPreview} asset={selectedAsset} />
-                    </div>
-                )}
-
-                <div role="status" className={`payment-popup-status ${isSuccess ? 'success' : hasError ? 'error' : ''}`}>
-                    {status}
-                </div>
-
-                <div className="payment-popup-actions">
-                    {isDonation && <label className="payment-donation-acknowledgment">
-                        <input type="checkbox" checked={donationAcknowledged} disabled={isProcessing || isSuccess}
-                            onChange={event => setDonationAcknowledged(event.target.checked)} />
-                        <span>{DONATION_ACKNOWLEDGMENT}</span>
-                    </label>}
-                    <button className="payment-popup-button" onClick={handleApproveClick}
-                        disabled={!hasAssets || isProcessing || (isDonation && (!donationAcknowledged || !donationAmountIsValid || isSuccess))}>
-                        {isProcessing ? 'Processing...' : isDonation ? `Donate ${donationAmount} ${selectedAsset?.symbol || ''}` : 'Complete Pay'}
-                    </button>
-                </div>
-
-                {connectedDisplayAddress && (
-                    <div className="payment-popup-wallet-hint">
-                        Connected {selectedWalletLabel}: {formatAddress(connectedDisplayAddress)}
-                    </div>
-                )}
-                {!connectedDisplayAddress && rememberedWallet && (
-                    <div className="payment-popup-wallet-hint">
-                        Remembered {selectedWalletLabel}: {formatAddress(rememberedWallet.address)}
-                    </div>
-                )}
+                {props.children}
             </div>
         </div>
     );
+}
+
+function hasSolanaAssets(props: PaymentPopupProps): boolean {
+    if (!props.solana) return false;
+    const network = props.solana.network || 'mainnet-beta';
+    const mainnetMints = new Set<string>([
+        SOLANA_STABLECOINS.USDC.mints['mainnet-beta'],
+        SOLANA_STABLECOINS.USDT.mints['mainnet-beta']
+    ]);
+    const devnetUsdcMint = SOLANA_STABLECOINS.USDC.mints.devnet;
+
+    return props.solana.assets.some(asset => {
+        const isSupportedMint = network === 'mainnet-beta'
+            ? (asset.symbol === 'USDC' && asset.mint === SOLANA_STABLECOINS.USDC.mints['mainnet-beta'])
+                || (asset.symbol === 'USDT' && asset.mint === SOLANA_STABLECOINS.USDT.mints['mainnet-beta'])
+            : (asset.symbol === 'USDC' && asset.mint === devnetUsdcMint)
+                || (!!asset.mint && !mainnetMints.has(asset.mint));
+
+        return isSupportedMint && asset.decimals === 6
+            && /^(?:0|[1-9]\d*)(?:\.\d{1,6})?$/.test(asset.amount)
+            && /[1-9]/.test(asset.amount.replace('.', ''));
+    });
 }
 
 function getInitialNetwork(props: PaymentPopupProps): AlgorandNetwork {

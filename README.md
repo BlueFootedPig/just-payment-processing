@@ -1,6 +1,6 @@
 # Just Payment Processing
 
-A browser checkout module for direct Algorand payments with a receipt attached to the payment transaction.
+A browser checkout module for direct Algorand and Solana payments with a receipt attached to each payment.
 
 Created by **bluefootedpig** · [MIT license](LICENSE) · [Download v0.1.0 preview](https://github.com/BlueFootedPig/just-payment-processing/releases/tag/v0.1.0) · **[Donate to support development](DONATE.md)**
 
@@ -12,7 +12,8 @@ The module connects an existing wallet; it does not create wallets or hold funds
 
 ## What it can do
 
-- Accept ALGO and Algorand Standard Assets (ASAs), including configured USDC assets.
+- Accept ALGO and configured Algorand Standard Assets (ASAs), including USDC and EURQ.
+- Accept Solana USDC and USDT on Mainnet, plus USDC and merchant-supplied test mints on Devnet.
 - Offer Pera and Exodus wallet adapters through TxnLab `use-wallet`.
 - Connect or restore a wallet session and continue to payment approval from one checkout action.
 - Submit the signed transaction and wait for confirmation.
@@ -22,7 +23,7 @@ The module connects an existing wallet; it does not create wallets or hold funds
 - Remember public wallet preferences locally, with an option to disable that memory.
 - Integrate through a React component or a browser controller with a React renderer.
 
-Current implementation: Algorand only. TestNet and MainNet configuration are available; the included demo is explicitly locked to TestNet. Pera has been exercised during development on TestNet. Other wallet, device, browser, and production combinations need their own end-to-end validation.
+Algorand checkout supports TestNet and MainNet. Solana checkout supports Mainnet and Devnet. The included Algorand demo is locked to TestNet. Wallet, device, browser, and production combinations need their own end-to-end validation.
 
 The module does not calculate exchange rates or tax, manage inventory or delivery, provide a hosted sale lookup service, or automate refunds.
 
@@ -33,7 +34,7 @@ The module does not calculate exchange rates or tax, manage inventory or deliver
 3. The customer chooses a supported asset and wallet, then clicks **Complete Pay**.
 4. Checkout restores the wallet session or asks the customer to connect.
 5. The customer separately approves the payment in their wallet. Connecting a wallet alone does not authorize payment.
-6. The signed transfer is submitted to Algorand with the receipt in its transaction note.
+6. The signed transfer is submitted to the selected chain, with the receipt attached in the chain's supported transaction data.
 7. After confirmation, checkout displays the transaction ID and invokes `onPaymentComplete`.
 8. The merchant verifies the payment and stores its reference against the order.
 
@@ -41,7 +42,9 @@ The confirmed record shows the payment and the receipt data attached to it. The 
 
 ## Download and install
 
-The package name is `just-payment-processing`, currently version `0.1.0`. Source is maintained at [BlueFootedPig/just-payment-processing](https://github.com/BlueFootedPig/just-payment-processing). A public npm listing is not assumed to exist yet.
+The last published package archive is `0.1.0`; this branch targets prerelease package version `2.0.0-rc.1`. Source is maintained at [BlueFootedPig/just-payment-processing](https://github.com/BlueFootedPig/just-payment-processing). A public npm listing is not assumed to exist yet.
+
+For application integrations, install a published, versioned GitHub release archive or a fixed release tag. Do not depend on `main` or another moving branch: those refs can change after you build. Prerelease consumers should pin the exact prerelease version. The repository is public, so consumers can still clone `main`; release guidance cannot hide that branch.
 
 ### Install a downloaded module
 
@@ -70,7 +73,7 @@ npm run build
 npm pack
 ```
 
-`npm pack` builds the library through the `prepack` script and produces `just-payment-processing-0.1.0.tgz`. The tarball includes the compiled module, TypeScript declarations, CSS, package metadata, and this README. Install it into another application using the local-file command above.
+`npm pack` builds the library through the `prepack` script and produces a tarball whose filename uses the version in `package.json`. The tarball includes the compiled module, TypeScript declarations, CSS, package metadata, and this README. Install it into another application using the local-file command above.
 
 To obtain the standalone source first:
 
@@ -146,7 +149,8 @@ Generate a unique sale reference for each real order; the fixed reference above 
 | --- | --- |
 | `merchantWalletAddress` | Required receiving address. No merchant private key is needed by checkout. |
 | `assets` | Accepted assets with an explicit amount for each. Omitted or empty means there are no payable options. |
-| `network` | `testnet` or `mainnet`. Set this explicitly to restrict checkout to one network. |
+| `network` | Algorand `testnet` or `mainnet`; set explicitly to restrict Algorand checkout. |
+| `solana` | Optional Solana checkout config with its own merchant address, assets, `network` (`mainnet-beta` or `devnet`), and optional `rpcUrl`. |
 | `receipt` | Plain string or JSON object. A basic payment receipt is generated if omitted. |
 | `rememberWallet` | Defaults to enabled. Set `false` to stop checkout from writing its own wallet preference data. |
 | `mode` | `payment` (default) or `donation`. Donation mode provides an editable amount and mandatory acknowledgment. |
@@ -169,9 +173,9 @@ const assets = [{
 }];
 ```
 
-These USDC IDs are published by [Circle](https://www.circle.com/multi-chain-usdc/algorand). Asset IDs identify tokens on a specific network; matching a token's name or symbol is not sufficient verification.
+These Algorand USDC IDs are published by [Circle](https://www.circle.com/multi-chain-usdc/algorand). Asset IDs identify tokens on a specific network; matching a token's name or symbol is not sufficient verification.
 
-An asset without an ID for the selected network is hidden. If `network` is omitted, checkout derives the selectable networks from the accepted asset list and wallet preferences. For a TestNet-only integration, set `network: 'testnet'` and supply only TestNet IDs.
+An asset without an ID for the selected network is hidden. If `network` is omitted, checkout derives the selectable networks from the accepted asset list and wallet preferences. For a TestNet-only integration, set `network: 'testnet'` and supply only TestNet IDs. Algorand USDC has an included TestNet ID; EURQ is MainNet-only in the built-in registry. For a merchant-deployed test ASA, supply its TestNet ID in `assetIds.testnet`.
 
 ALGO uses asset ID `0` and six decimals:
 
@@ -186,9 +190,40 @@ const algoOption = {
 
 Prefer decimal strings. Each asset's `amount` is the actual amount charged in that asset, already including applicable tax. Checkout converts it to atomic units using `decimals`. It does not fetch prices, calculate conversions, or validate that your receipt totals reconcile. If offering multiple tokens, supply the correct amount for each; receipt line prices remain the merchant's supplied values.
 
+### Solana stablecoins and test mode
+
+Configure Solana independently from Algorand. The merchant supplies the amount for each accepted asset; checkout does not look up rates or convert currencies.
+
+```tsx
+<PaymentPopup
+  isOpen={isOpen}
+  onClose={() => setIsOpen(false)}
+  merchantWalletAddress="YOUR_MERCHANT_ALGORAND_ADDRESS"
+  network="testnet"
+  assets={[{
+    symbol: 'USDC', amount: '5.00', decimals: 6,
+    assetIds: { testnet: 10458941 }
+  }]}
+  solana={{
+    merchantWalletAddress: 'YOUR_MERCHANT_SOLANA_ADDRESS',
+    network: 'devnet',
+    assets: [{
+      symbol: 'USDC', name: 'USD Coin', amount: '5.00', decimals: 6,
+      mint: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU'
+    }]
+  }}
+  receipt={{ invoiceNumber: 'SALE-1001', total: '5.00' }}
+  onPaymentComplete={result => console.info(result)}
+/>
+```
+
+Solana USDC uses Circle's published Mainnet and Devnet mints. Solana USDT is configured for Mainnet; no issuer-backed USDT Devnet mint is included. To test another token on Devnet, pass its test mint as the `mint` for an accepted symbol such as USDT and provide its merchant-facing name. Devnet assets are test tokens with no real-world value. Mainnet checkout accepts only the canonical USDC and USDT mints, and rejects those Mainnet mints when configured for Devnet.
+
+The helper `createSolanaStablecoinPayment('USDC', '5.00', 'devnet')` selects the published Devnet USDC mint. For a merchant-controlled USDT test token, pass its test mint as the fourth argument. `createAlgorandStablecoinPayment('EURQ', '5.00', { testnet: YOUR_TEST_ASA_ID })` similarly adds a merchant-controlled Algorand test ASA ID. Set the selected network explicitly and use the wallet on that same network; the Solana Devnet payment link must be opened with a wallet switched to Devnet.
+
 ### Receipts, sales tax, and display
 
-The JSON receipt is serialized without removing internal fields and attached to the payment. Only selected fields are shown in the readable preview:
+The JSON receipt is serialized without removing internal fields and attached to the payment. Algorand stores it in the transaction note; Solana records it as a memo instruction. Only selected fields are shown in the readable preview:
 
 | Receipt field | Display behavior |
 | --- | --- |
@@ -428,3 +463,56 @@ See [npm's installation documentation](https://docs.npmjs.com/cli/install/) for 
 MIT licensed. Copyright (c) 2026 **bluefootedpig**. See [LICENSE](LICENSE) for the terms. Dependencies have their own licenses and notices. Donations are voluntary and are not required to use the module under its license.
 
 Architecture, product constraints, and maintenance guidance are preserved in `MAINTAINERS.md` in the source repository. That contributor-only file is not included in the installable tarball.
+
+
+## Multi-chain stablecoin checkout
+
+The checkout preserves the existing Algorand props and adds an optional Solana configuration. Solana uses the Solana Pay transfer-request URL: the payer's compatible wallet signs and sends a direct SPL-token transfer to the merchant. The request includes the exact amount, canonical mint, unique reference, and a compact public memo. Checkout polls Solana RPC for a finalized transaction and checks the reference, memo, recipient-owned token balance delta, mint, and exact amount before calling `onPaymentComplete`.
+
+The canonical stablecoin registry is exported as `ALGORAND_STABLECOINS` and `SOLANA_STABLECOINS`. Use the helpers to build asset options with exact decimal-string amounts:
+
+```tsx
+import {
+  PaymentPopup,
+  createAlgorandStablecoinPayment,
+  createSolanaStablecoinPayment,
+  type PaymentResult
+} from 'just-payment-processing';
+
+// This merchant price list offers $5 in Algorand USDC or €7 in Algorand EURQ.
+const algorandStablecoins = [
+  createAlgorandStablecoinPayment('USDC', '5.00'),
+  createAlgorandStablecoinPayment('EURQ', '7.00')
+];
+
+// Solana may be configured with one option or several.
+const solanaStablecoins = [
+  createSolanaStablecoinPayment('USDC', '5.00'),
+  createSolanaStablecoinPayment('USDT', '5.00')
+];
+
+<PaymentPopup
+  merchantWalletAddress="YOUR_ALGORAND_MERCHANT_ADDRESS"
+  assets={algorandStablecoins}
+  solana={{
+    merchantWalletAddress: 'YOUR_SOLANA_MERCHANT_ADDRESS',
+    assets: solanaStablecoins
+  }}
+  receipt={{ invoiceNumber: 'SALE-1002', total: '5.00', currency: 'USD' }}
+  isOpen={isOpen}
+  onClose={onClose}
+  onPaymentComplete={(result: PaymentResult) => {
+    // Persist chain + network + transaction ID and verify against the order
+    // before fulfillment. The browser callback is not an order ledger.
+    console.info(result.chain, result.network, result.transaction.id);
+  }}
+/>
+```
+
+The browser controller accepts the same optional `solana` object in `JustPayment.init()` and `configure()`. Existing Algorand-only runtime configuration remains supported. Since this 2.0 API adds Solana results to `PaymentResult`, TypeScript integrations that assume every result is Algorand should narrow on `result.chain`. Each `assets` array is the merchant's price list for that chain: configure one supported token or several, and supply the exact amount to charge in each token. For example, the merchant can offer `5.00` USDC or `7.00` EURQ on Algorand. The selected option and checkout total show the supplied token amount. The `receipt.currency` field describes the merchant's order/invoice metadata; it does not filter payment choices or trigger conversion. This module performs no exchange-rate or market-price lookup.
+
+Algorand USDC uses Circle's TestNet/MainNet ASA identifiers. EURQ is the issuer-listed Algorand asset (ASA 2768422954), MainNet only, with six decimals. Solana accepts only native Circle USDC (mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`) and Tether USDT (mint `Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB`), both with six decimals. Matching a ticker without its canonical identifier is rejected. The optional Solana configuration is not included in the demo by default. EURQ is disabled by default in the metadata registry; include it explicitly in the merchant price list when you have validated its receiving wallet and merchant flow.
+
+Solana support currently targets Mainnet Beta. The payer wallet must support Solana Pay and have SOL for fees; creating a receiving token account may also require rent. The browser uses the public MainNet RPC unless `rpcUrl` is supplied, so a merchant can provide a suitable RPC endpoint. RPC polling can be rate limited or temporarily unavailable. A timeout does not prove that a transaction failed: inspect the wallet and chain before asking a customer to pay again. Merchants must independently verify the transaction and deduplicate the chain/network/transaction ID before fulfilling an order. This frontend does not provide an invoice database or server-side reconciliation.
+
+The Solana Pay memo and Algorand transaction note are public chain data. Use a short, non-sensitive invoice reference; do not place personal or confidential order details on-chain. Stablecoin tickers and issuer identifiers do not guarantee peg stability, liquidity, redemption access, or wallet support. Confirm current issuer status and merchant receiving-wallet compatibility before enabling an asset for real payments.

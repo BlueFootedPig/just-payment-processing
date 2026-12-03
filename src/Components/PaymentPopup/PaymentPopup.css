@@ -237,3 +237,16 @@
 .payment-popup-donation { gap: 14px; padding: 24px; }
 .payment-popup-donation .payment-popup-header { gap: 6px; margin-bottom: 0; }
 .payment-popup-donation .payment-popup-status:empty { display: none; }
+
+.payment-popup-solana-help {
+  color: #cbd5e1;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.payment-popup-solana-link {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+}
