@@ -22,6 +22,7 @@ class ReactPopupRenderer implements JustPaymentRenderer {
                 assets={options.assets}
                 network={options.network}
                 solana={options.solana}
+                polygon={options.polygon}
                 receipt={options.receipt}
                 rememberWallet={options.rememberWallet}
                 mode={options.mode}
