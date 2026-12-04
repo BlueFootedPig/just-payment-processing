@@ -14,6 +14,13 @@ export { createDefaultReceipt, encodeReceiptNote, serializeReceipt } from './uti
 export { getPreferredAlgorandNetwork, getRememberedAlgorandWallet, getRememberedWallets, rememberWallet } from './utils/walletMemory';
 export type { RememberedWallet } from './utils/walletMemory';
 export type {
+    PolygonNetwork,
+    PolygonStablecoin,
+    PolygonPaymentAsset,
+    PolygonCheckoutConfig,
+    PolygonPaymentResult,
+    EvmWalletProvider,
+    PaymentChain,
     AcceptedAlgorandAsset,
     AlgorandNetwork,
     SolanaNetwork,
@@ -32,3 +39,6 @@ export type {
     PaymentResult,
     ResolvedPaymentAsset
 } from './types/payment';
+
+export { POLYGON_NETWORKS, POLYGON_STABLECOINS, createPolygonStablecoinPayment } from './config/polygon';
+export { createPolygonPaymentResult } from './utils/evmPayment';

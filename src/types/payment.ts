@@ -1,6 +1,38 @@
 export type AlgorandNetwork = 'testnet' | 'mainnet';
 export type SolanaNetwork = 'mainnet-beta' | 'devnet';
-export type PaymentChain = 'algorand' | 'solana';
+export type PaymentChain = 'algorand' | 'solana' | 'polygon';
+export type PolygonNetwork = 'mainnet' | 'amoy';
+export type PolygonStablecoin = 'USDC' | 'USDT' | 'EURQ' | 'DAI';
+
+export interface EvmWalletProvider {
+    request(args: { method: string; params?: unknown[] }): Promise<unknown>;
+}
+
+export interface PolygonPaymentAsset {
+    contract: string;
+    symbol: PolygonStablecoin;
+    amount: string;
+    decimals: number;
+    name?: string;
+}
+
+export interface PolygonCheckoutConfig {
+    merchantWalletAddress: string;
+    assets: PolygonPaymentAsset[];
+    network?: PolygonNetwork;
+    /** Public, browser-accessible RPC URL. Do not embed secret API keys. */
+    rpcUrl?: string;
+    /** Defaults to window.ethereum. Can be a merchant's WalletConnect provider. */
+    walletProvider?: EvmWalletProvider;
+}
+
+export interface PolygonPaymentResult {
+    chain: 'polygon';
+    network: PolygonNetwork;
+    transaction: { chain: 'polygon'; network: PolygonNetwork; id: string; label: string; logIndex: number };
+    asset: { chain: 'polygon'; network: PolygonNetwork; id: string; symbol: PolygonStablecoin; name: string; amount: string; decimals: number };
+    receipt: string;
+}
 export type PaymentMode = 'payment' | 'donation';
 
 export type AlgorandWalletType = 'pera' | 'exodus';
@@ -106,4 +138,4 @@ export interface SolanaPaymentResult {
     receipt: string;
 }
 
-export type PaymentResult = AlgorandPaymentResult | SolanaPaymentResult;
+export type PaymentResult = AlgorandPaymentResult | SolanaPaymentResult | PolygonPaymentResult;

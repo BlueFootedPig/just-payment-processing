@@ -29,9 +29,10 @@ export interface PaymentFormProps {
     status: string;
     onPay: () => void;
     walletHint?: string;
+    actionLabel?: string;
 }
 
-// Both adapters supply data and actions to the original checkout form.
+// Chain adapters supply data and actions to the original checkout form.
 // No chain owns a second payment screen.
 export default function PaymentForm(p: PaymentFormProps) {
     const locked = p.busy || p.success;
@@ -86,7 +87,7 @@ export default function PaymentForm(p: PaymentFormProps) {
             </label>}
             <button type="button" className="payment-popup-button" onClick={p.onPay}
                 disabled={!p.asset || locked || (p.isDonation && (!p.acknowledged || !p.amountIsValid))}>
-                {p.busy ? 'Processing...' : p.isDonation ? `Donate ${p.donationAmount} ${p.asset?.symbol || ''}` : 'Complete Pay'}
+                {p.actionLabel || (p.busy ? 'Processing...' : p.isDonation ? `Donate ${p.donationAmount} ${p.asset?.symbol || ''}` : 'Complete Pay')}
             </button>
         </div>
         {p.walletHint && <div className="payment-popup-wallet-hint">{p.walletHint}</div>}

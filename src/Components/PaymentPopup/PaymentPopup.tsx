@@ -5,9 +5,11 @@ import { WalletManager, WalletProvider, useNetwork, useWallet, type Wallet } fro
 import { pera } from '@txnlab/use-wallet-pera';
 import { exodus } from '@txnlab/use-wallet-exodus';
 import { getAlgorandConfig, getDefaultAlgorandNetwork } from '../../config/algorand';
-import { AlgorandNetwork, AlgorandWalletType, PaymentAsset, PaymentMode, PaymentReceipt, PaymentResult, ResolvedPaymentAsset, SolanaCheckoutConfig } from '../../types/payment';
+import { AlgorandNetwork, AlgorandWalletType, PaymentAsset, PaymentMode, PaymentReceipt, PaymentResult, ResolvedPaymentAsset, SolanaCheckoutConfig, PolygonCheckoutConfig, PaymentChain } from '../../types/payment';
 import SolanaPaymentAdapter from './SolanaPaymentAdapter';
 import PaymentForm from './PaymentForm';
+import PolygonPaymentAdapter from './PolygonPaymentAdapter';
+import { resolvePolygonAssets } from '../../utils/evmPayment';
 import { SOLANA_STABLECOINS } from '../../config/stablecoins';
 import { resolvePaymentAssets, toAtomicUnits } from '../../utils/paymentAssets';
 import { createAlgorandPaymentResult } from '../../utils/paymentResult';
@@ -23,6 +25,7 @@ export interface PaymentPopupProps {
     merchantWalletAddress: string;
     network?: AlgorandNetwork;
     solana?: SolanaCheckoutConfig;
+    polygon?: PolygonCheckoutConfig;
     receipt?: PaymentReceipt;
     rememberWallet?: boolean;
     mode?: PaymentMode;
@@ -84,8 +87,8 @@ function PaymentPopup(props: PaymentPopupProps) {
 }
 
 function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: AlgorandNetwork; walletManager: WalletManager }) {
-    const [selectedChain, setSelectedChain] = React.useState<'algorand' | 'solana'>(() => hasSolanaAssets(props) && !props.assets?.length ? 'solana' : 'algorand');
-    const [solanaBusy, setSolanaBusy] = React.useState(false);
+    const [selectedChain, setSelectedChain] = React.useState<PaymentChain>(() => props.assets?.length ? 'algorand' : hasSolanaAssets(props) ? 'solana' : hasPolygonAssets(props) ? 'polygon' : 'algorand');
+    const [adapterBusy, setAdapterBusy] = React.useState(false);
     const { activeNetwork, setActiveNetwork } = useNetwork();
     const { wallets, activeWallet, activeAddress } = useWallet();
     const [selectedNetwork, setSelectedNetwork] = React.useState<AlgorandNetwork>(props.initialNetwork);
@@ -136,17 +139,29 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
     }, [activeNetwork, selectedNetwork, setActiveNetwork]);
 
     if (!props.isOpen) return null;
+    if (selectedChain === 'polygon' && hasPolygonAssets(props) && props.polygon) {
+        return <PaymentPopupFrame onClose={props.onClose} mode={props.mode}
+            selectedChain={selectedChain} hasSolana={hasSolanaAssets(props)} hasPolygon={true}
+            hasAlgorand={getAvailableNetworks(props).some(n => getResolvedAssets(props, n).length > 0)}
+            isProcessing={adapterBusy} onChainChange={setSelectedChain}>
+            <PolygonPaymentAdapter config={props.polygon} mode={props.mode}
+                donationDefaultAmount={props.donationDefaultAmount} receipt={props.receipt}
+                onPaymentComplete={props.onPaymentComplete} onBusyChange={setAdapterBusy}>
+                {model => <PaymentForm {...model} />}
+            </PolygonPaymentAdapter>
+        </PaymentPopupFrame>;
+    }
     if (selectedChain === 'solana' && hasSolanaAssets(props) && props.solana) {
         return (
             <PaymentPopupFrame
                 onClose={props.onClose}
                 mode={props.mode}
                 selectedChain={selectedChain}
-                hasSolana={hasSolanaAssets(props)}
+                hasSolana={hasSolanaAssets(props)} hasPolygon={hasPolygonAssets(props)}
                 hasAlgorand={getAvailableNetworks(props).some(network => getResolvedAssets(props, network).length > 0)}
-                isProcessing={solanaBusy}
+                isProcessing={adapterBusy}
                 onChainChange={chain => {
-                    setSolanaBusy(false);
+                    setAdapterBusy(false);
                     setSelectedChain(chain);
                 }}
             >
@@ -159,7 +174,7 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
                     mode={props.mode}
                     donationDefaultAmount={props.donationDefaultAmount}
                     onPaymentComplete={props.onPaymentComplete}
-                    onBusyChange={setSolanaBusy}
+                    onBusyChange={setAdapterBusy}
                 >{model => <PaymentForm {...model} />}</SolanaPaymentAdapter>
             </PaymentPopupFrame>
         );
@@ -339,7 +354,7 @@ function PaymentPopupInner(props: PaymentPopupProps & { initialNetwork: Algorand
             onClose={props.onClose}
             mode={props.mode}
             selectedChain={selectedChain}
-            hasSolana={hasSolanaAssets(props)}
+            hasSolana={hasSolanaAssets(props)} hasPolygon={hasPolygonAssets(props)}
             hasAlgorand={getAvailableNetworks(props).some(network => getResolvedAssets(props, network).length > 0)}
             isProcessing={isProcessing}
             onChainChange={setSelectedChain}
@@ -380,11 +395,12 @@ function PaymentPopupFrame(props: {
     children: React.ReactNode;
     onClose: () => void;
     mode?: PaymentMode;
-    selectedChain: 'algorand' | 'solana';
+    selectedChain: PaymentChain;
     hasSolana: boolean;
+    hasPolygon: boolean;
     hasAlgorand: boolean;
     isProcessing: boolean;
-    onChainChange: (chain: 'algorand' | 'solana') => void;
+    onChainChange: (chain: PaymentChain) => void;
 }) {
     const isDonation = props.mode === 'donation';
 
@@ -398,13 +414,14 @@ function PaymentPopupFrame(props: {
                     <div className="payment-popup-title">{isDonation ? 'Make a donation' : 'Secure Checkout'}</div>
                     {isDonation && <p className="payment-donation-description">Choose your contribution. No goods or gifts are included.</p>}
                 </div>
-                {props.hasSolana && <div className="payment-popup-form-row">
+                {(props.hasSolana || props.hasPolygon) && <div className="payment-popup-form-row">
                     <div className="payment-popup-form-group">
                         <label className="payment-popup-label" htmlFor="just-payment-blockchain">Blockchain</label>
                         <select id="just-payment-blockchain" className="payment-popup-select" value={props.selectedChain}
-                            onChange={event => props.onChainChange(event.target.value as 'algorand' | 'solana')} disabled={props.isProcessing}>
+                            onChange={event => props.onChainChange(event.target.value as PaymentChain)} disabled={props.isProcessing}>
                             {props.hasAlgorand && <option value="algorand">Algorand</option>}
-                            <option value="solana">Solana (SOL network)</option>
+                            {props.hasSolana && <option value="solana">Solana (SOL network)</option>}
+                            {props.hasPolygon && <option value="polygon">Polygon PoS</option>}
                         </select>
                     </div>
                 </div>}
@@ -568,3 +585,7 @@ function formatAddress(address: string): string {
 }
 
 export default PaymentPopup;
+
+function hasPolygonAssets(props: PaymentPopupProps): boolean {
+    return !!props.polygon && resolvePolygonAssets(props.polygon.assets, props.polygon.network || 'mainnet').length > 0;
+}

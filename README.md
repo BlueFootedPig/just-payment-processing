@@ -467,7 +467,7 @@ Architecture, product constraints, and maintenance guidance are preserved in `MA
 
 ## Multi-chain stablecoin checkout
 
-The checkout preserves the existing Algorand props and adds an optional Solana configuration. Solana uses the Solana Pay transfer-request URL: the payer's compatible wallet signs and sends a direct SPL-token transfer to the merchant. The request includes the exact amount, canonical mint, unique reference, and a compact public memo. Checkout polls Solana RPC for a finalized transaction and checks the reference, memo, recipient-owned token balance delta, mint, and exact amount before calling `onPaymentComplete`.
+The checkout preserves the existing Algorand props and adds optional Solana and Polygon configurations. Solana uses the Solana Pay transfer-request URL: the payer's compatible wallet signs and sends a direct SPL-token transfer to the merchant. The request includes the exact amount, canonical mint, unique reference, and a compact public memo. Checkout polls Solana RPC for a finalized transaction and checks the reference, memo, recipient-owned token balance delta, mint, and exact amount before calling `onPaymentComplete`.
 
 The canonical stablecoin registry is exported as `ALGORAND_STABLECOINS` and `SOLANA_STABLECOINS`. Use the helpers to build asset options with exact decimal-string amounts:
 
@@ -516,3 +516,77 @@ Algorand USDC uses Circle's TestNet/MainNet ASA identifiers. EURQ is the issuer-
 Solana support currently targets Mainnet Beta. The payer wallet must support Solana Pay and have SOL for fees; creating a receiving token account may also require rent. The browser uses the public MainNet RPC unless `rpcUrl` is supplied, so a merchant can provide a suitable RPC endpoint. RPC polling can be rate limited or temporarily unavailable. A timeout does not prove that a transaction failed: inspect the wallet and chain before asking a customer to pay again. Merchants must independently verify the transaction and deduplicate the chain/network/transaction ID before fulfilling an order. This frontend does not provide an invoice database or server-side reconciliation.
 
 The Solana Pay memo and Algorand transaction note are public chain data. Use a short, non-sensitive invoice reference; do not place personal or confidential order details on-chain. Stablecoin tickers and issuer identifiers do not guarantee peg stability, liquidity, redemption access, or wallet support. Confirm current issuer status and merchant receiving-wallet compatibility before enabling an asset for real payments.
+
+## Polygon PoS stablecoin checkout
+
+Polygon uses the same popup and payment form as Algorand and Solana. Include `polygon` alongside either existing configuration to offer a chain selector, or configure Polygon alone. Each chain lists only the assets the merchant explicitly enables. Native POL is for network fees, not a checkout payment option.
+
+```tsx
+import { PaymentPopup, JustPayment, createPolygonStablecoinPayment } from 'just-payment-processing';
+
+const polygon = {
+  network: 'mainnet' as const, // JavaScript: omit `as const`
+  merchantWalletAddress: 'YOUR_POLYGON_0x_RECEIVING_ADDRESS',
+  assets: [
+    createPolygonStablecoinPayment('USDC', '5.00'),
+    createPolygonStablecoinPayment('USDT', '5.00'),
+    createPolygonStablecoinPayment('EURQ', '7.00'),
+    createPolygonStablecoinPayment('DAI', '5.00')
+  ]
+};
+
+// React: add polygon={polygon} to an existing checkout, or use Polygon alone:
+<PaymentPopup merchantWalletAddress="" assets={[]} polygon={polygon}
+  receipt={{ invoiceNumber: 'SALE-1003' }}
+  isOpen={isOpen} onClose={onClose} onPaymentComplete={handlePayment} />;
+
+// JavaScript controller: the same configuration is accepted by init/configure.
+JustPayment.init({
+  merchantWalletAddress: '', assets: [], polygon,
+  receipt: { invoiceNumber: 'SALE-1003' },
+  onPaymentComplete: handlePayment
+});
+```
+
+The amounts above are independent merchant prices, not exchange-rate equivalents. Use decimal strings, including for DAI's 18 decimal places. One configured token is sufficient. Existing Algorand and Solana settings continue to work without a Polygon configuration. Consumers of `PaymentResult` should narrow on `result.chain`, which now also includes `polygon`.
+
+### Supported Mainnet contracts
+
+| Configuration symbol | Checkout asset | Decimals | Contract |
+| --- | --- | --- | --- |
+| USDC | Native USD Coin | 6 | `0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359` |
+| USDT | Tether USD (USDT0) | 6 | `0xc2132D05D31c914a87C6611C10748AEb04B58e8F` |
+| EURQ | Quantoz Euro | 6 | `0xd571edb2ef29df10fcd6200fd6d0ed2389983db3` |
+| DAI | Dai (Polygon PoS bridged) | 18 | `0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063` |
+
+Identifiers were checked on December 4, 2026 against [Circle](https://developers.circle.com/stablecoins/usdc-contract-addresses), [USDT0](https://docs.usdt0.to/technical-documentation/deployments), [Quantoz](https://www.quantoz.com/tokens/), and [Polygon's token mapping](https://docs.polygon.technology/pos/reference/mapped-tokens). Decimals were also read from these Mainnet contracts. Polygon's canonical USDT contract was upgraded to USDT0; the configuration key remains `USDT`, with `USDT0` shown in the asset name. DAI is explicitly identified as PoS bridged. Mainnet accepts only these contract/symbol/decimal combinations, not arbitrary ticker matches. All four require explicit inclusion in the merchant's price list.
+
+### Amoy test mode
+
+Set `polygon.network` to `amoy` (chain ID 80002) and build test assets for that network. Mainnet is chain ID 137. The helper supplies Circle's Amoy USDC address; it never substitutes a Mainnet contract for a missing test asset.
+
+```ts
+const polygonTest = {
+  network: 'amoy' as const,
+  merchantWalletAddress: 'YOUR_AMOY_0x_RECEIVING_ADDRESS',
+  assets: [createPolygonStablecoinPayment('USDC', '5.00', 'amoy')]
+};
+// Circle Amoy USDC: 0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582
+
+// For the other tokens, supply a real deployed Amoy test contract explicitly:
+// createPolygonStablecoinPayment('USDT', '5.00', 'amoy', YOUR_TEST_USDT_CONTRACT)
+// createPolygonStablecoinPayment('EURQ', '7.00', 'amoy', YOUR_TEST_EURQ_CONTRACT)
+// createPolygonStablecoinPayment('DAI', '5.00', 'amoy', YOUR_TEST_DAI_CONTRACT)
+```
+
+No issuer test contracts for USDT0, EURQ, or DAI are bundled. Custom Amoy tokens are labeled as test assets, require the corresponding decimal precision, and are not represented as issuer-backed assets. The payer needs test POL and test tokens; see [Circle's faucet](https://faucet.circle.com/). Wallets must have the selected network configured.
+
+### Wallet and completion behavior
+
+Polygon connects to an injected EIP-1193 wallet (`window.ethereum`) when Pay is clicked. A host may instead pass an already connected EIP-1193 provider as `polygon.walletProvider`, including a provider from its own wallet connection UI. There is no built-in WalletConnect QR flow. Modern browsers with native BigInt support are required. The merchant supplies a receiving address usable on Polygon; an Algorand or Solana address cannot be reused here.
+
+The adapter requests the configured wallet network and sends a direct ERC-20 `transfer`. It does not request allowances, custody tokens, provision wallets, or perform price lookups. The payer needs POL for gas. `polygon.rpcUrl` can override the default public RPC; it must support browser CORS, the configured network, transaction/receipt queries, and the `finalized` block tag. Public endpoints may rate limit.
+
+Before reporting completion, checkout independently checks the RPC network, finalized canonical block, transaction success, sender, recipient, token contract, exact transfer calldata and amount, and the matching Transfer event. After a transaction hash is returned, RPC errors retry confirmation without resubmitting the transfer. Wallet transaction replacements are not automatically followed. Closing or reloading the popup ends monitoring; pending state is not persisted. If a wallet response is interrupted or confirmation stalls, inspect the wallet transaction before starting another payment.
+
+Standard ERC-20 transfers have no memo field. Polygon keeps the merchant receipt in the checkout/result only; it does not embed invoice data on-chain. `onPaymentComplete` returns `chain: 'polygon'`, the network, transaction hash, Transfer log index, contract, exact token amount, and serialized receipt. The merchant must store its invoice association, independently verify payment, and deduplicate chain/network/hash/log-index before fulfillment. A browser callback is not a durable order ledger.
