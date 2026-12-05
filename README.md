@@ -12,7 +12,7 @@ The module connects an existing wallet; it does not create wallets or hold funds
 
 ## What it can do
 
-- Accept ALGO and configured Algorand Standard Assets (ASAs), including USDC and EURQ.
+- Accept ALGO and configured Algorand Standard Assets (ASAs), including USDC, EURQ, and USDQ.
 - Accept Solana USDC and USDT on Mainnet, plus USDC and merchant-supplied test mints on Devnet.
 - Offer Pera and Exodus wallet adapters through TxnLab `use-wallet`.
 - Connect or restore a wallet session and continue to payment approval from one checkout action.
@@ -175,7 +175,7 @@ const assets = [{
 
 These Algorand USDC IDs are published by [Circle](https://www.circle.com/multi-chain-usdc/algorand). Asset IDs identify tokens on a specific network; matching a token's name or symbol is not sufficient verification.
 
-An asset without an ID for the selected network is hidden. If `network` is omitted, checkout derives the selectable networks from the accepted asset list and wallet preferences. For a TestNet-only integration, set `network: 'testnet'` and supply only TestNet IDs. Algorand USDC has an included TestNet ID; EURQ is MainNet-only in the built-in registry. For a merchant-deployed test ASA, supply its TestNet ID in `assetIds.testnet`.
+An asset without an ID for the selected network is hidden. If `network` is omitted, checkout derives the selectable networks from the accepted asset list and wallet preferences. For a TestNet-only integration, set `network: 'testnet'` and supply only TestNet IDs. Algorand USDC has an included TestNet ID; EURQ and USDQ are MainNet-only in the built-in registry. For a merchant-deployed test ASA, supply its TestNet ID in `assetIds.testnet`.
 
 ALGO uses asset ID `0` and six decimals:
 
@@ -590,3 +590,23 @@ The adapter requests the configured wallet network and sends a direct ERC-20 `tr
 Before reporting completion, checkout independently checks the RPC network, finalized canonical block, transaction success, sender, recipient, token contract, exact transfer calldata and amount, and the matching Transfer event. After a transaction hash is returned, RPC errors retry confirmation without resubmitting the transfer. Wallet transaction replacements are not automatically followed. Closing or reloading the popup ends monitoring; pending state is not persisted. If a wallet response is interrupted or confirmation stalls, inspect the wallet transaction before starting another payment.
 
 Standard ERC-20 transfers have no memo field. Polygon keeps the merchant receipt in the checkout/result only; it does not embed invoice data on-chain. `onPaymentComplete` returns `chain: 'polygon'`, the network, transaction hash, Transfer log index, contract, exact token amount, and serialized receipt. The merchant must store its invoice association, independently verify payment, and deduplicate chain/network/hash/log-index before fulfillment. A browser callback is not a durable order ledger.
+## Algorand USDQ
+
+The built-in Algorand registry supports USDC, EURQ, and USDQ. USDQ is optional: add it explicitly to the merchant price list to show it in the existing checkout form. The helper works with both React `assets` and JavaScript controller `assets` configuration.
+
+```ts
+const assets = [
+  createAlgorandStablecoinPayment('USDC', '5.00'),
+  createAlgorandStablecoinPayment('USDQ', '5.00'),
+  createAlgorandStablecoinPayment('EURQ', '7.00')
+];
+// A single entry is also valid. Each amount is supplied by the merchant.
+
+// For a merchant-deployed test token (not issuer-backed USDQ):
+// createAlgorandStablecoinPayment('USDQ', '5.00', { testnet: YOUR_TEST_ASA_ID })
+// Set network: 'testnet' explicitly when using that test asset.
+```
+
+Mainnet USDQ uses ASA `2768603795`, with six decimals. The identifier is published in [Quantoz's token register](https://www.quantoz.com/tokens/); its name, symbol, and decimals were also read from Algorand Mainnet on December 5, 2026. No official TestNet USDQ asset is bundled, so USDQ is hidden on TestNet unless the merchant supplies a test asset ID.
+
+Quantoz's [integration guide](https://docs.ai.quantozpay.com/hackathon/guide/#whitelisting-requirement) states that both sender and receiver addresses must be KYC-whitelisted for Algorand EURQ and USDQ. Wallet preparation, issuer onboarding, asset opt-in, and account eligibility are handled outside this module. Checkout performs the configured ASA payment through the existing Algorand adapter, with no onboarding, currency conversion, or additional screen.

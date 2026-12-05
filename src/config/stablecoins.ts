@@ -10,7 +10,7 @@ export interface StablecoinMetadata {
     source: string;
 }
 
-export const ALGORAND_STABLECOINS: Record<'USDC' | 'EURQ', {
+export const ALGORAND_STABLECOINS: Record<'USDC' | 'EURQ' | 'USDQ', {
     metadata: StablecoinMetadata;
     decimals: 6;
     assetIds: Partial<Record<AlgorandNetwork, number>>;
@@ -40,6 +40,19 @@ export const ALGORAND_STABLECOINS: Record<'USDC' | 'EURQ', {
         },
         decimals: 6,
         assetIds: { mainnet: 2768422954 }
+    },
+    USDQ: {
+        metadata: {
+            symbol: 'USDQ',
+            name: 'Quantoz USDQ',
+            fiatCurrency: 'USD',
+            issuer: 'Quantoz Payments',
+            canonical: true,
+            enabledByDefault: false,
+            source: 'https://www.quantoz.com/tokens/'
+        },
+        decimals: 6,
+        assetIds: { mainnet: 2768603795 }
     }
 };
 
@@ -74,7 +87,7 @@ export const SOLANA_STABLECOINS = {
 } as const;
 
 export function createAlgorandStablecoinPayment(
-    symbol: 'USDC' | 'EURQ',
+    symbol: 'USDC' | 'EURQ' | 'USDQ',
     amount: string,
     assetIds: Partial<Record<AlgorandNetwork, number>> = {}
 ): AcceptedAlgorandAsset {
