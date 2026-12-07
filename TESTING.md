@@ -1,0 +1,39 @@
+# Checkout acceptance plan
+
+## Automated verification
+
+Run `npx tsc --noEmit`, `npm test`, `npm run build`, and `npm audit`.
+The suite covers route selection, configured-only assets, wallet discovery, provider ambiguity, direct EVM transfer construction/verification, pending checkout state, and Algorand signing with an ephemeral test key and mocked RPC. Automated tests do not demonstrate funded transactions on live test networks.
+
+## Test setup
+
+Run `npm start -- --port 3000` and open `http://localhost:3000/?mode=test` (use the port Vite prints). Enter receiver addresses for the desired chains and leave others blank. Use a different payer and receiver. Reuse the same test wallets across branches; accounts belong to the blockchain, not the website branch. Connection permissions may need approval on a new website origin.
+
+Fund the payer with test USDC and the network's fee currency. Opt Algorand recipients into TestNet USDC. Configure wallets for the selected test network. Record browser/wallet version, chain/network, receiver, asset identifier, exact amount, transaction ID and observed result for each run. Never record seed phrases.
+
+| Network | Wallet coverage | Fee currency |
+| --- | --- | --- |
+| Algorand TestNet | Pera, Exodus where TestNet is available | Test ALGO |
+| Solana Devnet | A wallet that supports Solana Pay transfer links on Devnet | Test SOL |
+| Polygon Amoy | MetaMask, Coinbase Wallet, Rabby | Test POL |
+| Ethereum Sepolia | MetaMask, Coinbase Wallet, Rabby | Test ETH |
+
+If a wallet does not expose the required test network or link support, record that combination as unsupported rather than treating a mocked test as certification.
+
+## Acceptance cases
+
+1. Configure one chain, several chains, no chains, missing assets and invalid network assets. Only valid configured routes appear; no default payment is invented.
+2. Select each chain. Compatible wallets/assets appear first. The divider cannot be selected. Other configured routes remain visible with route labels.
+3. Select a wallet below the divider. Chain/network changes, the requested wallet remains selected, and compatible assets are preserved or defaulted.
+4. Select an asset below the divider. Chain/network changes and the first supported wallet is selected. Blue borders and inline change labels identify affected fields. Manually change a highlighted field to clear its label.
+5. Configure an EVM wallet allowlist and verify ordering, exclusion, empty-list behavior, and host-supplied provider behavior. Install multiple extensions: choosing Coinbase or Rabby must never open MetaMask instead. Missing or ambiguous providers should fail clearly.
+6. Approve a small test payment in each supported wallet/network combination. Independently inspect the explorer: correct network, successful/finalized transaction, payer, receiver, token ID/contract, and exact amount. Verify receiver balance increases (accounting for unrelated activity), callback data matches, and Algorand/Solana receipt references are present.
+7. Reject connection, network switch, and signature separately. Check insufficient token balance, insufficient gas, missing Algorand opt-in, wrong RPC network, and account changes during approval. No false success or wrong-recipient payment is acceptable.
+8. Double-click Pay and attempt selector/donation changes during approval. Close/reopen while pending. Only one transfer is submitted, and the original order/amount remains fixed.
+9. Interrupt RPC after submission. Confirmation can recover without resending. An ambiguous send response stays locked. Inspect the wallet before any fresh attempt; a page reload is not evidence that payment failed.
+10. Test narrow/mobile layout, keyboard selection, disabled divider, readable labels and visible focus. For mobile wallets, verify actual injected-browser/link support; there is no built-in EVM QR bridge.
+11. Merchant integration: independently verify and deduplicate the transaction against an authoritative order before fulfillment. Reloads and repeated browser callbacks must not fulfill twice.
+
+## Execution status
+
+Real wallet approvals and funded testnet payments remain to be performed by a tester with those wallets. No Mainnet transactions are part of this plan. The receiver-address page is included in the demo build; it has not been deployed by this change.

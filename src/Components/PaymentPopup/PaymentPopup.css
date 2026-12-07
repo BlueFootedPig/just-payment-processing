@@ -77,11 +77,32 @@
 }
 
 .payment-popup-form-group {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
   text-align: left;
   flex: 1;
+}
+
+.payment-popup-select.payment-selection-changed {
+  border: 3px solid #67c8ff;
+  padding: 8px;
+}
+
+.payment-selection-note {
+  color: #a6dfff;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.payment-popup-select:focus-visible {
+  outline: 2px solid #f0eaff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .payment-popup-form-row { flex-direction: column; }
 }
 
 .payment-popup-label {

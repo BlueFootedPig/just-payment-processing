@@ -1,4 +1,4 @@
-import { AlgorandNetwork, PaymentAsset, PaymentMode, PaymentReceipt, PaymentResult, SolanaCheckoutConfig, PolygonCheckoutConfig } from '../types/payment';
+import { AlgorandNetwork, PaymentAsset, PaymentMode, PaymentReceipt, PaymentResult, SolanaCheckoutConfig, PolygonCheckoutConfig, EthereumCheckoutConfig } from '../types/payment';
 
 export interface InitOptions {
     merchantWalletAddress: string;
@@ -6,6 +6,7 @@ export interface InitOptions {
     network?: AlgorandNetwork;
     solana?: SolanaCheckoutConfig;
     polygon?: PolygonCheckoutConfig;
+    ethereum?: EthereumCheckoutConfig;
     receipt?: PaymentReceipt;
     rememberWallet?: boolean;
     mode?: PaymentMode;

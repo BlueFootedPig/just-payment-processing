@@ -14,7 +14,7 @@ export function evmAtomicAmount(value: string, decimals: number): bigint {
     return amount;
 }
 export function encodeErc20Transfer(recipient: string, amount: bigint): string {
-    if (!isEvmAddress(recipient)) throw new Error('Invalid Polygon recipient address.');
+    if (!isEvmAddress(recipient)) throw new Error('Invalid EVM recipient address.');
     return '0xa9059cbb' + recipient.slice(2).toLowerCase().padStart(64, '0') + amount.toString(16).padStart(64, '0');
 }
 export function resolvePolygonAssets(assets: PolygonPaymentAsset[], network: PolygonNetwork): PolygonPaymentAsset[] {
@@ -36,7 +36,8 @@ export function resolvePolygonAssets(assets: PolygonPaymentAsset[], network: Pol
 export interface EvmLog { address: string; topics: string[]; data: string; logIndex: string; removed?: boolean }
 export interface EvmTransaction { hash: string; from: string; to: string; input: string; value: string; blockHash: string; blockNumber: string }
 export interface EvmReceipt { transactionHash: string; status: string; blockHash: string; blockNumber: string; logs: EvmLog[] }
-export interface ExpectedEvmPayment { hash: string; from: string; recipient: string; asset: PolygonPaymentAsset; data: string }
+export interface EvmPaymentAsset { contract: string; symbol: string; amount: string; decimals: number; name?: string }
+export interface ExpectedEvmPayment { hash: string; from: string; recipient: string; asset: EvmPaymentAsset; data: string }
 
 export function matchingTransferLog(receipt: EvmReceipt, tx: EvmTransaction, expected: ExpectedEvmPayment): EvmLog | undefined {
     const equal = (a: string, b: string) => a?.toLowerCase() === b?.toLowerCase();

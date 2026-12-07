@@ -8,12 +8,12 @@ import {
     PaymentMode
 } from '../../types/payment';
 import { serializeReceipt } from '../../utils/receipt';
-import { SOLANA_STABLECOINS } from '../../config/stablecoins';
+import { resolveSolanaAsset, isValidAmount, isValidSolanaAddress } from '../../utils/solanaAssets';
 import { createSolanaPaymentResult } from '../../utils/solanaPaymentResult';
 import { DONATION_ACKNOWLEDGMENT } from '../../utils/donation';
 
 interface SolanaPaymentAdapterProps {
-    children: (model: PaymentFormProps) => React.ReactElement;
+    children: (model: PaymentFormProps) => React.ReactElement | null;
     merchantWalletAddress: string;
     assets: SolanaPaymentAsset[];
     network?: SolanaNetwork;
@@ -28,12 +28,6 @@ interface SolanaPaymentAdapterProps {
 const SOLANA_NETWORK: SolanaNetwork = 'mainnet-beta';
 const MAINNET_RPC = 'https://api.mainnet-beta.solana.com';
 const DEVNET_RPC = 'https://api.devnet.solana.com';
-const MAINNET_TOKEN_REGISTRY: Record<string, { symbol: 'USDC' | 'USDT'; name: string }> = {
-    [SOLANA_STABLECOINS.USDC.mints['mainnet-beta']]: { symbol: 'USDC', name: SOLANA_STABLECOINS.USDC.name },
-    [SOLANA_STABLECOINS.USDT.mints['mainnet-beta']]: { symbol: 'USDT', name: SOLANA_STABLECOINS.USDT.name }
-};
-const DEVNET_USDC_MINT = SOLANA_STABLECOINS.USDC.mints.devnet;
-const MAINNET_MINTS = new Set(Object.keys(MAINNET_TOKEN_REGISTRY));
 const MEMO_PROGRAM_ID = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
 
 type RpcResponse<T> = { result?: T; error?: { message?: string } };
@@ -52,6 +46,7 @@ export default function SolanaPaymentAdapter(props: SolanaPaymentAdapterProps) {
     const assets = React.useMemo(() => props.assets
         .map(asset => resolveSolanaAsset(asset, network))
         .filter((asset): asset is SolanaPaymentAsset => asset !== null), [props.assets, network]);
+    const assetDefaultsKey = JSON.stringify(assets);
     const [selectedMint, setSelectedMint] = React.useState(assets[0]?.mint || '');
     const [reference, setReference] = React.useState(() => createReference());
     const [isWaiting, setIsWaiting] = React.useState(false);
@@ -88,7 +83,7 @@ export default function SolanaPaymentAdapter(props: SolanaPaymentAdapterProps) {
     React.useEffect(() => {
         setDonationAmount(String(props.donationDefaultAmount ?? assets[0]?.amount ?? '5.00'));
         setDonationAcknowledged(false);
-    }, [props.mode, props.donationDefaultAmount, props.merchantWalletAddress, assets]);
+    }, [props.mode, props.donationDefaultAmount, props.merchantWalletAddress, assetDefaultsKey]);
 
     React.useEffect(() => {
         props.onBusyChange?.(isWaiting);
@@ -112,7 +107,6 @@ export default function SolanaPaymentAdapter(props: SolanaPaymentAdapterProps) {
         const poll = async () => {
             if (cancelled || completed.current) return;
             if (Date.now() - startedAt > 15 * 60 * 1000) {
-                setIsWaiting(false);
                 setStatus('Verification is taking longer than expected. Do not pay again; check the wallet transaction before retrying.');
                 return;
             }
@@ -216,26 +210,6 @@ export default function SolanaPaymentAdapter(props: SolanaPaymentAdapterProps) {
     });
 }
 
-function resolveSolanaAsset(asset: SolanaPaymentAsset, network: SolanaNetwork): SolanaPaymentAsset | null {
-    if (asset.decimals !== 6 || !isValidAmount(asset.amount) || !isValidSolanaAddress(asset.mint)) return null;
-
-    if (network === 'mainnet-beta') {
-        const canonical = MAINNET_TOKEN_REGISTRY[asset.mint];
-        return canonical && canonical.symbol === asset.symbol
-            ? { ...asset, name: canonical.name }
-            : null;
-    }
-
-    if (asset.mint === DEVNET_USDC_MINT && asset.symbol === 'USDC') {
-        return { ...asset, name: SOLANA_STABLECOINS.USDC.name };
-    }
-
-    // Mainnet issuer mints are never accepted on Devnet. Other Devnet mints are
-    // merchant-supplied test assets and have no real-world stablecoin value.
-    if (MAINNET_MINTS.has(asset.mint)) return null;
-    return { ...asset, name: asset.name || asset.symbol };
-}
-
 function buildTransferRequest(recipient: string, asset: SolanaPaymentAsset, reference: string, memo: string): string {
     const params = new URLSearchParams({
         amount: asset.amount,
@@ -256,10 +230,6 @@ function getReceiptMemo(receipt: PaymentReceipt | undefined, fallback: string): 
         return JSON.stringify(receipt);
     }
     return 'JPP-' + fallback.slice(0, 8);
-}
-
-function isValidAmount(value: string): boolean {
-    return /^(?:0|[1-9]\d*)(?:\.\d{1,6})?$/.test(value) && /[1-9]/.test(value.replace('.', ''));
 }
 
 function toAtomicUnits(value: string): string {
@@ -312,14 +282,6 @@ function createReference(): string {
     return encodeBase58(bytes);
 }
 
-function isValidSolanaAddress(address: string): boolean {
-    try {
-        return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address) && decodeBase58(address).length === 32;
-    } catch {
-        return false;
-    }
-}
-
 function encodeBase58(bytes: Uint8Array): string {
     const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
     const firstNonZero = bytes.findIndex(byte => byte !== 0);
@@ -341,28 +303,6 @@ function encodeBase58(bytes: Uint8Array): string {
     for (let index = bytes.length - 1; index >= 0 && bytes[index] === 0; index--) output += '1';
     for (let index = digits.length - 1; index >= 0; index--) output += alphabet[digits[index]];
     return output;
-}
-
-function decodeBase58(value: string): Uint8Array {
-    const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-    const bytes = [0];
-    for (const character of value) {
-        const digit = alphabet.indexOf(character);
-        if (digit < 0) throw new Error('Invalid base58 address.');
-        let carry = digit;
-        for (let index = 0; index < bytes.length; index++) {
-            carry += bytes[index] * 58;
-            bytes[index] = carry & 255;
-            carry >>= 8;
-        }
-        while (carry > 0) {
-            bytes.push(carry & 255);
-            carry >>= 8;
-        }
-    }
-    const leadingZeroes = (value.match(/^1*/) || [''])[0].length;
-    const significant = bytes.length === 1 && bytes[0] === 0 ? [] : bytes.reverse();
-    return new Uint8Array(Array(leadingZeroes).fill(0).concat(significant));
 }
 
 function normalizeInteger(value: string): string {

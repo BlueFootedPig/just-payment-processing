@@ -3,6 +3,7 @@ import './App.css';
 import PaymentPopup from './Components/PaymentPopup/PaymentPopup';
 import { PaymentAsset } from './types/payment';
 import DonationPage from './DonationPage';
+import TestingPage from './TestingPage';
 
 const demoAssets: PaymentAsset[] = [
   {
@@ -31,6 +32,7 @@ function App() {
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'paypal' | 'crypto'>('crypto');
 
   if (new URLSearchParams(window.location.search).get('mode') === 'donation') return <DonationPage />;
+  if (new URLSearchParams(window.location.search).get('mode') === 'test') return <TestingPage />;
 
   const handlePay = () => {
     if (paymentMethod === 'crypto') {

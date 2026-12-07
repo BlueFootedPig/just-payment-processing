@@ -1,6 +1,37 @@
 export type AlgorandNetwork = 'testnet' | 'mainnet';
 export type SolanaNetwork = 'mainnet-beta' | 'devnet';
-export type PaymentChain = 'algorand' | 'solana' | 'polygon';
+export type PaymentChain = 'algorand' | 'solana' | 'polygon' | 'ethereum';
+export type EthereumNetwork = 'mainnet' | 'sepolia';
+export type EthereumStablecoin = 'USDC' | 'USDS';
+export type EvmWalletType = 'metamask' | 'coinbase' | 'rabby' | 'injected';
+
+export interface EthereumPaymentAsset {
+    contract: string;
+    symbol: EthereumStablecoin;
+    amount: string;
+    decimals: number;
+    name?: string;
+}
+
+export interface EthereumCheckoutConfig {
+    merchantWalletAddress: string;
+    assets: EthereumPaymentAsset[];
+    network?: EthereumNetwork;
+    /** Public browser-accessible Ethereum RPC; never include secret credentials. */
+    rpcUrl?: string;
+    /** Optional provider from the host's own connection integration. */
+    walletProvider?: EvmWalletProvider;
+    /** Allowed wallets, in default preference order. Empty disables this chain. */
+    wallets?: EvmWalletType[];
+}
+
+export interface EthereumPaymentResult {
+    chain: 'ethereum';
+    network: EthereumNetwork;
+    transaction: { chain: 'ethereum'; network: EthereumNetwork; id: string; label: string; logIndex: number };
+    asset: { chain: 'ethereum'; network: EthereumNetwork; id: string; symbol: EthereumStablecoin; name: string; amount: string; decimals: number };
+    receipt: string;
+}
 export type PolygonNetwork = 'mainnet' | 'amoy';
 export type PolygonStablecoin = 'USDC' | 'USDT' | 'EURQ' | 'DAI';
 
@@ -24,6 +55,7 @@ export interface PolygonCheckoutConfig {
     rpcUrl?: string;
     /** Defaults to window.ethereum. Can be a merchant's WalletConnect provider. */
     walletProvider?: EvmWalletProvider;
+    wallets?: EvmWalletType[];
 }
 
 export interface PolygonPaymentResult {
@@ -138,4 +170,4 @@ export interface SolanaPaymentResult {
     receipt: string;
 }
 
-export type PaymentResult = AlgorandPaymentResult | SolanaPaymentResult | PolygonPaymentResult;
+export type PaymentResult = AlgorandPaymentResult | SolanaPaymentResult | PolygonPaymentResult | EthereumPaymentResult;

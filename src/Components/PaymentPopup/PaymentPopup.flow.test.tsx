@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { TextEncoder as NodeTextEncoder } from 'util';
 import PaymentPopup, { PaymentPopupProps } from './PaymentPopup';
+import algosdk from 'algosdk';
 
 const flow = vi.hoisted(() => ({
     active: false,
@@ -64,8 +65,10 @@ beforeEach(() => {
     flow.restoredAddress = null;
     flow.resume.mockResolvedValue(undefined);
     flow.connect.mockResolvedValue([{ address: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAY5HFKQ' }]);
-    flow.sign.mockResolvedValue([new Uint8Array([1])]);
-    flow.send.mockResolvedValue({ txid: 'TEST-TX' });
+    // Ephemeral unit-test signer; no network wallet or funded account is created.
+    const signer = algosdk.generateAccount();
+    flow.sign.mockImplementation(async (transactions: algosdk.Transaction[]) => transactions.map(txn => txn.signTxn(signer.sk)));
+    flow.send.mockImplementation(async (bytes: Uint8Array[]) => ({ txid: algosdk.decodeSignedTransaction(bytes[0]).txn.txID() }));
     flow.confirm.mockResolvedValue({});
 });
 
@@ -89,7 +92,7 @@ test('one click connects a new wallet and continues through signing and confirma
     expect(flow.staleSigner).not.toHaveBeenCalled();
     expect(flow.send).toHaveBeenCalledOnce();
     expect(flow.confirm).toHaveBeenCalledOnce();
-    expect(screen.getByRole('status')).toHaveTextContent('Payment successful. TxID: TEST-TX');
+    expect(screen.getByRole('status')).toHaveTextContent('Payment successful. TxID:');
 });
 
 test('keeps connection pending and prevents a second payment while approval is open', async () => {
@@ -145,6 +148,28 @@ test('still reports a rejected payment signature and does not submit it', async 
     expect(flow.sign).toHaveBeenCalledOnce();
     expect(screen.getByRole('status')).toHaveTextContent('Payment failed or was cancelled.');
     expect(flow.send).not.toHaveBeenCalled();
+    expect(complete).not.toHaveBeenCalled();
+});
+
+test('rejects a wallet that mutates the transaction before signing', async () => {
+    const signer = algosdk.generateAccount();
+    flow.sign.mockImplementation(async (transactions: algosdk.Transaction[]) => {
+        Object.defineProperty(transactions[0], 'note', { value: new TextEncoder().encode('changed by wallet') });
+        return [transactions[0].signTxn(signer.sk)];
+    });
+    const complete = checkout();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveClass('error'));
+    expect(flow.send).not.toHaveBeenCalled();
+    expect(complete).not.toHaveBeenCalled();
+});
+
+test('locks an ambiguous Algorand submission instead of allowing a second payment', async () => {
+    flow.send.mockRejectedValue(new Error('Connection interrupted'));
+    const complete = checkout();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('unresolved'));
+    expect(screen.getByRole('button', { name: 'Processing...' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Processing...' }));
+    expect(flow.send).toHaveBeenCalledOnce();
     expect(complete).not.toHaveBeenCalled();
 });
 

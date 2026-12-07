@@ -1,6 +1,6 @@
 # Just Payment Processing
 
-A browser checkout module for direct Algorand and Solana payments with a receipt attached to each payment.
+A browser checkout module for direct Algorand, Solana, Polygon, and Ethereum payments with a receipt attached to each payment.
 
 Created by **bluefootedpig** · [MIT license](LICENSE) · [Download v0.1.0 preview](https://github.com/BlueFootedPig/just-payment-processing/releases/tag/v0.1.0) · **[Donate to support development](DONATE.md)**
 
@@ -583,11 +583,11 @@ No issuer test contracts for USDT0, EURQ, or DAI are bundled. Custom Amoy tokens
 
 ### Wallet and completion behavior
 
-Polygon connects to an injected EIP-1193 wallet (`window.ethereum`) when Pay is clicked. A host may instead pass an already connected EIP-1193 provider as `polygon.walletProvider`, including a provider from its own wallet connection UI. There is no built-in WalletConnect QR flow. Modern browsers with native BigInt support are required. The merchant supplies a receiving address usable on Polygon; an Algorand or Solana address cannot be reused here.
+Polygon connects to the selected MetaMask, Coinbase Wallet, or Rabby EIP-1193 provider when Pay is clicked. EIP-6963 discovery and named legacy providers are supported; a missing named wallet never silently falls back to another wallet. A host may instead pass an already connected EIP-1193 provider as `polygon.walletProvider`, including a provider from its own wallet connection UI. There is no built-in WalletConnect QR flow. Modern browsers with native BigInt support are required. The merchant supplies a receiving address usable on Polygon; an Algorand or Solana address cannot be reused here.
 
 The adapter requests the configured wallet network and sends a direct ERC-20 `transfer`. It does not request allowances, custody tokens, provision wallets, or perform price lookups. The payer needs POL for gas. `polygon.rpcUrl` can override the default public RPC; it must support browser CORS, the configured network, transaction/receipt queries, and the `finalized` block tag. Public endpoints may rate limit.
 
-Before reporting completion, checkout independently checks the RPC network, finalized canonical block, transaction success, sender, recipient, token contract, exact transfer calldata and amount, and the matching Transfer event. After a transaction hash is returned, RPC errors retry confirmation without resubmitting the transfer. Wallet transaction replacements are not automatically followed. Closing or reloading the popup ends monitoring; pending state is not persisted. If a wallet response is interrupted or confirmation stalls, inspect the wallet transaction before starting another payment.
+Before reporting completion, checkout independently checks the RPC network, finalized canonical block, transaction success, sender, recipient, token contract, exact transfer calldata and amount, and the matching Transfer event. After a transaction hash is returned, RPC errors retry confirmation without resubmitting the transfer. Wallet transaction replacements are not automatically followed. Closing and reopening the popup preserves monitoring while the component remains mounted. Reloading the page or destroying the component ends monitoring; pending state is not persisted. If a wallet response is interrupted or confirmation stalls, inspect the wallet transaction before starting another payment.
 
 Standard ERC-20 transfers have no memo field. Polygon keeps the merchant receipt in the checkout/result only; it does not embed invoice data on-chain. `onPaymentComplete` returns `chain: 'polygon'`, the network, transaction hash, Transfer log index, contract, exact token amount, and serialized receipt. The merchant must store its invoice association, independently verify payment, and deduplicate chain/network/hash/log-index before fulfillment. A browser callback is not a durable order ledger.
 ## Algorand USDQ
@@ -610,3 +610,34 @@ const assets = [
 Mainnet USDQ uses ASA `2768603795`, with six decimals. The identifier is published in [Quantoz's token register](https://www.quantoz.com/tokens/); its name, symbol, and decimals were also read from Algorand Mainnet on December 5, 2026. No official TestNet USDQ asset is bundled, so USDQ is hidden on TestNet unless the merchant supplies a test asset ID.
 
 Quantoz's [integration guide](https://docs.ai.quantozpay.com/hackathon/guide/#whitelisting-requirement) states that both sender and receiver addresses must be KYC-whitelisted for Algorand EURQ and USDQ. Wallet preparation, issuer onboarding, asset opt-in, and account eligibility are handled outside this module. Checkout performs the configured ASA payment through the existing Algorand adapter, with no onboarding, currency conversion, or additional screen.
+
+## Reactive payment choices and EVM wallets
+
+Only configured assets valid for their network appear. Empty configurations show an empty state. Wallet and asset lists place the selected route first, followed by a disabled divider and the other configured routes. Selecting an option on another route changes the chain/network automatically. Cross-route asset selection chooses that route's first supported wallet. Manual chain selection preserves compatible choices where possible. Automatically changed fields show blue borders and inline “Changed to …” labels; manually changing a field clears its label.
+
+Polygon and Ethereum both support MetaMask, Coinbase Wallet, and Rabby, in that default order. These connect existing wallets to real chain transactions. The module never creates accounts or holds keys. This integration supports browser-injected providers; it does not include a Coinbase SDK mobile bridge or WalletConnect QR connector. Algorand uses its own wallet protocol through Pera/Exodus; EVM is the shared execution environment used by Ethereum and Polygon, not an extra wallet.
+
+Use the optional EVM configuration field `wallets: ['coinbase', 'rabby']` to restrict/reorder those choices. An empty array disables the route. The explicit `injected` choice supports another unambiguous injected provider. Supplying `walletProvider` uses the host's provider and displays “Connected wallet”. Wallet discovery metadata is self-reported by extensions; install trusted wallets.
+
+Ethereum configuration is optional, using the same shape as Polygon:
+
+```tsx
+import { createEthereumStablecoinPayment, type EvmWalletType } from 'just-payment-processing';
+const ethereum = {
+  network: 'sepolia' as const,
+  merchantWalletAddress: 'YOUR_SEPOLIA_RECEIVING_ADDRESS',
+  assets: [createEthereumStablecoinPayment('USDC', '1.00', 'sepolia')],
+  wallets: ['metamask', 'coinbase', 'rabby'] as EvmWalletType[]
+};
+// Pass ethereum to PaymentPopup or JustPayment.init.
+```
+
+Ethereum supports configured USDC and USDS on Mainnet. Sepolia bundles test USDC; other test tokens require an explicit supported test contract. ETH pays gas. EVM payments use direct token transfers without allowance approvals. Before sending, checkout checks the RPC chain, wallet chain, selected account, and token decimals. Completion checks the finalized transfer against the expected sender, recipient, contract, and amount. Algorand also verifies the signed transaction matches the requested transaction before submitting it.
+
+Choices and order details are held fixed during signing/submission/confirmation. Ambiguous submissions stay locked to discourage duplicate payments. A fresh page cannot recover that state: inspect the wallet and blockchain before retrying. Merchant-side verification and transaction deduplication remain necessary before fulfillment.
+
+## Receiver-address test page
+
+Run `npm start -- --port 3000`, then open `http://localhost:3000/?mode=test` (or Vite's actual port). Enter receiving addresses and a test USDC amount; blank addresses omit those chains. The page offers only Algorand TestNet, Solana Devnet, Polygon Amoy, and Ethereum Sepolia. It uses the same checkout component as the library. Reuse existing test wallets across branches and deployments; fund them with the appropriate test tokens and fee currency. No seed phrases belong in this form.
+
+The page displays the confirmed transaction and explorer link. It is a local/static test harness, not a deployed service or automated wallet signer. See [TESTING.md](TESTING.md) for the manual acceptance matrix and remaining real-wallet validation.

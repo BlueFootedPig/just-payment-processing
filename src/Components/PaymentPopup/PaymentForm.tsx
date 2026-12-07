@@ -2,9 +2,15 @@ import * as React from 'react';
 import { PaymentReceipt } from '../../types/payment';
 import { DONATION_ACKNOWLEDGMENT } from '../../utils/donation';
 import ReceiptPreview from './ReceiptPreview';
+import CheckoutSelect, { SelectOption } from './CheckoutSelect';
+import { Highlights } from '../../core/checkoutChoices';
 
-type Option = { value: string; label: string };
+type Option = SelectOption;
 export interface PaymentFormProps {
+    chains?: Option[];
+    chain?: string;
+    onChainChange?: (value: string) => void;
+    highlights?: Highlights;
     networks: Option[];
     network: string;
     onNetworkChange: (value: string) => void;
@@ -27,7 +33,7 @@ export interface PaymentFormProps {
     success: boolean;
     error: boolean;
     status: string;
-    onPay: () => void;
+    onPay: () => void | Promise<void>;
     walletHint?: string;
     actionLabel?: string;
 }
@@ -37,30 +43,17 @@ export interface PaymentFormProps {
 export default function PaymentForm(p: PaymentFormProps) {
     const locked = p.busy || p.success;
     return <>
+        {p.chains && <CheckoutSelect id="just-payment-blockchain" label="Chain" value={p.chain || ''}
+            options={p.chains} onChange={p.onChainChange!} disabled={locked} changedTo={p.highlights?.chain} />}
         <div className="payment-popup-form-row">
-            <div className="payment-popup-form-group">
-                <label className="payment-popup-label" htmlFor="just-payment-chain">Network</label>
-                <select id="just-payment-chain" className="payment-popup-select" value={p.network}
-                    onChange={e => p.onNetworkChange(e.target.value)} disabled={locked || p.networks.length <= 1}>
-                    {p.networks.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-            </div>
-            <div className="payment-popup-form-group">
-                <label className="payment-popup-label" htmlFor="just-payment-wallet">Wallet</label>
-                <select id="just-payment-wallet" className="payment-popup-select" value={p.wallet}
-                    onChange={e => p.onWalletChange(e.target.value)} disabled={locked || p.wallets.length <= 1}>
-                    {p.wallets.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-            </div>
+            <CheckoutSelect id="just-payment-chain" label="Network" value={p.network} options={p.networks}
+                onChange={p.onNetworkChange} disabled={locked} changedTo={p.highlights?.network} />
+            <CheckoutSelect id="just-payment-wallet" label="Wallet" value={p.wallet} options={p.wallets}
+                onChange={p.onWalletChange} disabled={locked} changedTo={p.highlights?.wallet} />
         </div>
         <div className="payment-popup-form-row">
-            <div className="payment-popup-form-group">
-                <label className="payment-popup-label" htmlFor="just-payment-asset">Asset</label>
-                <select id="just-payment-asset" className="payment-popup-select" value={p.assetKey}
-                    onChange={e => p.onAssetChange(e.target.value)} disabled={locked || !p.assets.length}>
-                    {p.assets.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-            </div>
+            <CheckoutSelect id="just-payment-asset" label="Asset" value={p.assetKey} options={p.assets}
+                onChange={p.onAssetChange} disabled={locked} changedTo={p.highlights?.asset} />
         </div>
         {p.isDonation && p.asset && <div className="payment-popup-form-group">
             <label className="payment-popup-label" htmlFor="donation-amount">Donation amount ({p.asset.symbol})</label>

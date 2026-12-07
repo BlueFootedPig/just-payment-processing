@@ -3,6 +3,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import PaymentPopup from './PaymentPopup';
 import { PaymentAsset } from '../../types/payment';
+import { createPolygonStablecoinPayment } from '../../config/polygon';
+import { createEthereumStablecoinPayment } from '../../config/ethereum';
+import { within } from '@testing-library/react';
 
 vi.mock('@txnlab/use-wallet-react', () => ({
     WalletManager: vi.fn(),
@@ -160,4 +163,69 @@ test('donation acknowledgment resets on recipient changes and reopening checkout
     view.rerender(<PaymentPopup {...changed} />);
     expect(screen.getByRole('checkbox')).not.toBeChecked();
     expect(screen.getByRole('button', { name: /donate 5.00 usdc/i })).toBeDisabled();
+});
+
+const evmRecipient = '0x1111111111111111111111111111111111111111';
+const polygon = { network: 'amoy' as const, merchantWalletAddress: evmRecipient,
+    assets: [createPolygonStablecoinPayment('USDC', '3.00', 'amoy')] };
+const ethereum = { network: 'sepolia' as const, merchantWalletAddress: evmRecipient,
+    assets: [createEthereumStablecoinPayment('USDC', '4.00', 'sepolia')] };
+const multiProps = { isOpen: true, onClose: vi.fn(), network: 'testnet' as const,
+    merchantWalletAddress: 'VJVQKGORMMHVVA2W3OEODQTRNY6YQ73MRZYUYJVT3YHO3C6VVJK7YHQLBM', assets, polygon, ethereum };
+const choice = (route: string, id: string) => JSON.stringify([route, id]);
+
+test('other-chain wallets switch route and highlight only the automatic changes', () => {
+    render(<PaymentPopup {...multiProps} />);
+    const wallet = screen.getByLabelText('Wallet');
+    const walletOptions = within(wallet).getAllByRole('option');
+    expect(walletOptions[0]).toHaveTextContent('Pera Wallet');
+    expect(walletOptions[2]).toBeDisabled();
+    fireEvent.change(wallet, { target: { value: choice('polygon:amoy', 'rabby') } });
+    expect(screen.getByLabelText('Chain')).toHaveValue('polygon');
+    expect(screen.getByLabelText('Wallet')).toHaveValue(choice('polygon:amoy', 'rabby'));
+    expect(screen.getByText('Changed to Polygon PoS')).toBeInTheDocument();
+    expect(screen.getByLabelText('Chain')).toHaveClass('payment-selection-changed');
+    expect(screen.getByLabelText('Wallet')).not.toHaveClass('payment-selection-changed');
+    expect(screen.getByText('3.00 USDC')).toBeInTheDocument();
+    expect(within(screen.getByLabelText('Asset')).getByRole('option', { name: /DDR.*Algorand/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Chain'), { target: { value: 'ethereum' } });
+    expect(screen.getByLabelText('Wallet')).toHaveValue(choice('ethereum:sepolia', 'rabby'));
+    expect(screen.queryByText('Changed to Polygon PoS')).not.toBeInTheDocument();
+});
+
+test('other-chain assets switch chain and pick its first allowed wallet', () => {
+    render(<PaymentPopup {...multiProps} ethereum={{ ...ethereum, wallets: ['coinbase', 'rabby'] }} />);
+    fireEvent.change(screen.getByLabelText('Asset'), { target: { value: choice('ethereum:sepolia', ethereum.assets[0].contract.toLowerCase()) } });
+    expect(screen.getByLabelText('Chain')).toHaveValue('ethereum');
+    expect(screen.getByLabelText('Wallet')).toHaveValue(choice('ethereum:sepolia', 'coinbase'));
+    expect(screen.getByText('Changed to Coinbase Wallet')).toBeInTheDocument();
+    expect(screen.getByLabelText('Asset')).not.toHaveClass('payment-selection-changed');
+    fireEvent.change(screen.getByLabelText('Wallet'), { target: { value: choice('ethereum:sepolia', 'rabby') } });
+    expect(screen.queryByText('Changed to Coinbase Wallet')).not.toBeInTheDocument();
+    expect(screen.getByText('Changed to Ethereum')).toBeInTheDocument();
+});
+
+test('invalid and removed routes never become selectable fallback methods', () => {
+    const invalid = [{ symbol: 'USDC', amount: '-1', assetIds: { testnet: 1 } }];
+    const view = render(<PaymentPopup {...multiProps} assets={invalid} ethereum={undefined} />);
+    expect(screen.getByLabelText('Chain')).toHaveValue('polygon');
+    expect(screen.queryByRole('option', { name: /Algorand|Ethereum|Pera|Exodus/ })).not.toBeInTheDocument();
+    view.rerender(<PaymentPopup {...multiProps} assets={[]} polygon={undefined} ethereum={ethereum} />);
+    expect(screen.getByLabelText('Chain')).toHaveValue('ethereum');
+    expect(screen.queryByRole('option', { name: /Polygon/ })).not.toBeInTheDocument();
+    view.rerender(<PaymentPopup {...multiProps} assets={[]} polygon={undefined} ethereum={{ ...ethereum, assets: [] }} />);
+    expect(screen.getByText('No payment methods available.')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Complete Pay' })).not.toBeInTheDocument();
+});
+
+test('separator and fabricated choices are ignored, and donation consent resets on automatic changes', () => {
+    render(<PaymentPopup {...multiProps} mode="donation" />);
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.change(screen.getByLabelText('Wallet'), { target: { value: '__other__' } });
+    expect(screen.getByLabelText('Chain')).toHaveValue('algorand');
+    expect(screen.getByRole('checkbox')).toBeChecked();
+    fireEvent.change(screen.getByLabelText('Wallet'), { target: { value: choice('polygon:amoy', 'coinbase') } });
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(screen.getByRole('button', { name: /Donate/ })).toBeDisabled();
 });
