@@ -1,6 +1,9 @@
 import { AlgorandNetwork, PaymentAsset, PaymentMode, PaymentReceipt, PaymentResult, SolanaCheckoutConfig, PolygonCheckoutConfig, EthereumCheckoutConfig } from '../types/payment';
+import { CheckoutBranding, CheckoutTheme } from './checkoutTheme';
 
 export interface InitOptions {
+    branding?: CheckoutBranding;
+    theme?: CheckoutTheme;
     merchantWalletAddress: string;
     assets?: PaymentAsset[];
     network?: AlgorandNetwork;

@@ -271,3 +271,57 @@
   text-align: center;
   text-decoration: none;
 }
+
+/* Public appearance tokens. Payment adapters use this same visual system. */
+.payment-popup-container {
+  background: var(--jp-surface, #2e1065);
+  color: var(--jp-text, #fff);
+  font-family: var(--jp-font, system-ui, sans-serif);
+  border-radius: var(--jp-radius, 12px);
+  border-color: var(--jp-border, #806b9e);
+}
+.payment-popup-container .payment-popup-title { color: var(--jp-text, #fff); }
+.payment-merchant-name { font-size: 1.1rem; font-weight: 650; overflow-wrap: anywhere; text-align: center; }
+.payment-popup-container .payment-popup-logo { border-radius: var(--jp-control-radius, 8px); }
+.payment-popup-container .payment-popup-logo[hidden] { display: none; }
+.payment-popup-container .payment-popup-label,
+.payment-popup-container .payment-popup-close,
+.payment-popup-container .payment-popup-status,
+.payment-popup-container .payment-popup-wallet-hint,
+.payment-popup-container .payment-receipt-memo,
+.payment-popup-container .payment-receipt-invoice,
+.payment-popup-container .payment-receipt-summary,
+.payment-popup-container .payment-popup-solana-help { color: var(--jp-muted, #cbd5e1); }
+.payment-popup-container .payment-popup-select,
+.payment-popup-container .payment-popup-input,
+.payment-popup-container .payment-popup-value,
+.payment-popup-container .payment-popup-address,
+.payment-popup-container .payment-popup-receipt,
+.payment-popup-container .payment-donation-acknowledgment {
+  background: var(--jp-field, #381e6e);
+  color: var(--jp-text, #fff);
+  border-color: var(--jp-border, #806b9e);
+  border-radius: var(--jp-control-radius, 8px);
+}
+.payment-popup-container .payment-popup-select option { background: var(--jp-field, #381e6e); color: var(--jp-text, #fff); }
+.payment-popup-container .payment-receipt-total { color: var(--jp-text, #fff); }
+.payment-popup-container .payment-popup-amount-display,
+.payment-popup-container .payment-receipt-total strong,
+.payment-popup-container .payment-donation-badge { color: var(--jp-accent, #61dafb); }
+.payment-popup-container .payment-popup-button {
+  background: var(--jp-primary, #6b21a8);
+  color: var(--jp-on-primary, #fff);
+  border-radius: var(--jp-control-radius, 8px);
+  font-family: inherit;
+}
+.payment-popup-container .payment-popup-button:hover:not(:disabled) { filter: brightness(0.94); }
+.payment-popup-container .payment-popup-status.error,
+.payment-popup-container .payment-donation-validation { color: var(--jp-error, #fca5a5); }
+.payment-popup-container .payment-popup-status.success { color: var(--jp-success, #86efac); }
+.payment-popup-container .payment-selection-note { color: var(--jp-info, #a6dfff); }
+.payment-popup-container .payment-selection-changed { border-color: var(--jp-infoBorder, #67c8ff); }
+.payment-popup-container :is(button, input, select, a):focus-visible {
+  outline: 2px solid var(--jp-infoBorder, #67c8ff); outline-offset: 3px;
+}
+.payment-popup-container .payment-receipt-items { border-color: var(--jp-border, #806b9e); }
+.payment-brand-signature { text-align: center; color: var(--jp-muted, #cbd5e1); font-size: 0.75rem; }

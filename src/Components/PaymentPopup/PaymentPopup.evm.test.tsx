@@ -24,16 +24,19 @@ test('freezes the order through wallet approval, close/reopen, config updates an
     submit.mockReturnValue(new Promise(resolve => { resolveSubmission = resolve; }));
     verify.mockResolvedValue(0);
     const complete = vi.fn();
-    const view = render(<PaymentPopup {...props} onPaymentComplete={complete} />);
+    const view = render(<PaymentPopup {...props} branding={{ merchantName: 'Original shop' }} theme={{ preset: 'light' }} onPaymentComplete={complete} />);
     fireEvent.click(screen.getByRole('button', { name: 'Complete Pay' }));
     expect(screen.getByLabelText('Wallet')).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Wallet'), { target: { value: JSON.stringify(['polygon:amoy', 'rabby']) } });
     expect(screen.getByLabelText('Wallet')).toHaveValue(JSON.stringify(['polygon:amoy', 'metamask']));
-    const changed = { ...props, polygon: { ...props.polygon, merchantWalletAddress: pending.from,
+    const changed = { ...props, branding: { merchantName: 'Changed shop' }, theme: { preset: 'dark' as const }, polygon: { ...props.polygon, merchantWalletAddress: pending.from,
         assets: [createPolygonStablecoinPayment('USDC', '99', 'amoy')] } };
     view.rerender(<PaymentPopup {...changed} isOpen={false} onPaymentComplete={complete} />);
     view.rerender(<PaymentPopup {...changed} onPaymentComplete={complete} />);
     expect(screen.getByText(recipient)).toBeInTheDocument();
+    expect(screen.getByText('Original shop')).toBeInTheDocument();
+    expect(screen.queryByText('Changed shop')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog').style.getPropertyValue('--jp-surface')).toBe('#ffffff');
     expect(screen.getByText('3 USDC')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Processing...' })).toBeDisabled();
     resolveSubmission(pending);

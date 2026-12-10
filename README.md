@@ -12,6 +12,41 @@ The module connects an existing wallet; it does not create wallets or hold funds
 
 ## What it can do
 
+### Match your shop in a few settings
+
+Open the appearance builder with `npm start -- --port 3000`, then visit
+`http://localhost:3000/?mode=branding`. Choose your shop name, logo, color,
+theme, font, and corner shape. The preview cannot connect a wallet or make a
+payment. Select the generated JSON to copy it into your integration.
+
+Both React `PaymentPopup` and the JavaScript `JustPayment.init` / `configure`
+API accept the same optional fields:
+
+```ts
+branding: { merchantName: 'Little Shop', logoUrl: '/images/shop-logo.png' },
+theme: { preset: 'light', primaryColor: '#176342', corners: 'rounded', font: 'system' }
+```
+
+Keep your existing receiving addresses, assets, and callbacks; add these two
+fields to the same options object. Appearance never enables another payment
+method. With no theme configuration, the classic purple checkout remains the
+default. Presets are `classic`, `light`, and `dark`; corners are `rounded`,
+`square`, or `pill`; fonts are `system`, `sans`, or `serif`.
+
+Brand color accepts opaque hex colors (`#RGB` or `#RRGGBB`); button text is
+automatically black or white for at least 4.5:1 contrast. Status colors remain
+separate from merchant colors. Logo URLs must be HTTPS or root-relative;
+merchant images are loaded without a referrer and broken images are hidden.
+Host logos on your own site when possible. The module does not upload images
+or load custom fonts. CSS tokens are scoped to each checkout, shared across
+all chain adapters, and frozen with order details while a payment is pending.
+
+This follows the limited branding controls in [Stripe Checkout](https://docs.stripe.com/payments/checkout/customization/appearance)
+and [Toast Online Ordering](https://support.toasttab.com/en/article/Customizing-Your-Toast-Online-Ordering-Page),
+with scoped tokens inspired by [Salesforce styling hooks](https://developer.salesforce.com/docs/platform/lwc/guide/create-components-css-custom-properties.html).
+
+### Payment capabilities
+
 - Accept ALGO and configured Algorand Standard Assets (ASAs), including USDC, EURQ, and USDQ.
 - Accept Solana USDC and USDT on Mainnet, plus USDC and merchant-supplied test mints on Devnet.
 - Offer Pera and Exodus wallet adapters through TxnLab `use-wallet`.

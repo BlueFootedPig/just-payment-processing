@@ -18,6 +18,8 @@ class ReactPopupRenderer implements JustPaymentRenderer {
 
         this.root.render(
             <PaymentPopup
+                branding={options.branding}
+                theme={options.theme}
                 merchantWalletAddress={options.merchantWalletAddress}
                 assets={options.assets}
                 network={options.network}

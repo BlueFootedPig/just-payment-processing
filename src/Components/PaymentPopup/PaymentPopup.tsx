@@ -11,6 +11,7 @@ import PolygonPaymentAdapter from './PolygonPaymentAdapter';
 import EthereumPaymentAdapter from './EthereumPaymentAdapter';
 import PaymentForm, { PaymentFormProps } from './PaymentForm';
 import { SelectOption } from './CheckoutSelect';
+import CheckoutFrame from './CheckoutFrame';
 
 export interface PaymentPopupProps extends InitOptions {
     isOpen: boolean;
@@ -109,14 +110,9 @@ export default function PaymentPopup(props: PaymentPopupProps) {
     }, [config, selection?.route, selection?.asset, selection?.wallet]);
 
     const frame = (content: React.ReactNode) => props.isOpen ? <div className="payment-popup-overlay">
-        <div className="payment-popup-container" role="dialog" aria-modal="true" aria-label="Payment checkout">
-            <button type="button" className="payment-popup-close" aria-label="Close payment popup" onClick={props.onClose}>×</button>
-            <div className="payment-popup-header">
-                {config.mode === 'donation' && <span className="payment-donation-badge">Donation mode</span>}
-                <div className="payment-popup-title">{config.mode === 'donation' ? 'Make a donation' : 'Secure Checkout'}</div>
-            </div>
+        <CheckoutFrame branding={config.branding} theme={config.theme} donation={config.mode === 'donation'} onClose={props.onClose}>
             {content}
-        </div>
+        </CheckoutFrame>
     </div> : null;
     if (!route || !selection || !bound) return frame(<p role="status">No payment methods available.</p>);
     if (!props.isOpen && !frozen) return null;

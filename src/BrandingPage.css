@@ -1,0 +1,14 @@
+.branding-page { padding: 32px; max-width: 1120px; margin: auto; font-family: system-ui, sans-serif; color: #17202a; }
+.branding-page header { margin-bottom: 28px; }
+.branding-page h1 { font-size: 1.8rem; }
+.branding-page h2 { font-size: 1.1rem; }
+.branding-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.branding-settings { display: grid; gap: 16px; }
+.branding-settings label { display: grid; gap: 6px; font-weight: 600; }
+.branding-settings :is(input, select, textarea) { box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px; font: inherit; border: 1px solid #64748b; border-radius: 8px; background: #fff; color: #17202a; }
+.branding-settings textarea { font-family: monospace; font-size: 0.85rem; }
+.branding-settings :focus-visible { outline: 2px solid #0369a1; outline-offset: 3px; }
+.branding-preview { min-width: 0; }
+.branding-preview .payment-popup-container { width: 100%; max-width: 100%; max-height: none; box-shadow: 0 12px 32px #17202a20; }
+.branding-preview > p { font-size: 0.9rem; color: #475569; }
+@media (max-width: 760px) { .branding-page { padding: 20px; } .branding-layout { grid-template-columns: 1fr; } }
