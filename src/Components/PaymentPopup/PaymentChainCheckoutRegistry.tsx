@@ -32,6 +32,10 @@ export class PaymentChainCheckoutRegistry {
         return this.paymentChainRegistry.getConfiguredPaymentRoutes(checkout);
     }
 
+    createTestCheckoutConfiguration(receiverAddress: string, chainId: PaymentChain) {
+        return this.paymentChainRegistry.createTestCheckoutConfiguration(receiverAddress, chainId);
+    }
+
     getPreferredPaymentSelection(checkout: InitOptions, routes: PaymentRoute[]) {
         return this.paymentChainRegistry.getPreferredPaymentSelection(checkout, routes);
     }

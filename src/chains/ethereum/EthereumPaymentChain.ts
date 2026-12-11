@@ -2,10 +2,18 @@ import type { InitOptions } from '../../core/JustPaymentClient';
 import type { EthereumCheckoutConfig, EthereumPaymentAsset } from '../../types/payment';
 import { resolveEthereumAssets } from '../../utils/ethereumPayment';
 import { EvmPaymentChain } from '../evm/EvmPaymentChain';
+import { createEthereumStablecoinPayment } from '../../config/ethereum';
+import { isEvmAddress } from '../../utils/evmPayment';
 
 export class EthereumPaymentChain extends EvmPaymentChain<EthereumPaymentAsset, EthereumCheckoutConfig> {
     readonly chainId = 'ethereum' as const;
     readonly displayName = 'Ethereum';
+
+    createTestCheckoutConfiguration(receiverAddress: string): InitOptions {
+        if (!isEvmAddress(receiverAddress)) throw new Error('Enter a valid Ethereum receiving address.');
+        return { merchantWalletAddress: '', ethereum: { merchantWalletAddress: receiverAddress, network: 'sepolia',
+            assets: [createEthereumStablecoinPayment('USDC', '1.00', 'sepolia')] } };
+    }
 
     getTransactionExplorerUrl(network: string, transactionId: string): string | undefined {
         const origin = network === 'mainnet' ? 'https://etherscan.io' : network === 'sepolia' ? 'https://sepolia.etherscan.io' : undefined;

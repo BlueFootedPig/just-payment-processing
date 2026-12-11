@@ -2,10 +2,18 @@ import type { InitOptions } from '../../core/JustPaymentClient';
 import type { PolygonCheckoutConfig, PolygonPaymentAsset } from '../../types/payment';
 import { resolvePolygonAssets } from '../../utils/evmPayment';
 import { EvmPaymentChain } from '../evm/EvmPaymentChain';
+import { createPolygonStablecoinPayment } from '../../config/polygon';
+import { isEvmAddress } from '../../utils/evmPayment';
 
 export class PolygonPaymentChain extends EvmPaymentChain<PolygonPaymentAsset, PolygonCheckoutConfig> {
     readonly chainId = 'polygon' as const;
     readonly displayName = 'Polygon PoS';
+
+    createTestCheckoutConfiguration(receiverAddress: string): InitOptions {
+        if (!isEvmAddress(receiverAddress)) throw new Error('Enter a valid Polygon receiving address.');
+        return { merchantWalletAddress: '', polygon: { merchantWalletAddress: receiverAddress, network: 'amoy',
+            assets: [createPolygonStablecoinPayment('USDC', '1.00', 'amoy')] } };
+    }
 
     getTransactionExplorerUrl(network: string, transactionId: string): string | undefined {
         const origin = network === 'mainnet' ? 'https://polygonscan.com' : network === 'amoy' ? 'https://amoy.polygonscan.com' : undefined;

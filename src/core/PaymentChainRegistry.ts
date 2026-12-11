@@ -18,6 +18,13 @@ export class PaymentChainRegistry {
         return this.paymentChains.get(chainId);
     }
 
+    createTestCheckoutConfiguration(receiverAddress: string, chainId: PaymentChain): InitOptions {
+        const chain = this.getPaymentChain(chainId);
+        if (!chain?.createTestCheckoutConfiguration) throw new Error(`No test checkout defaults for blockchain: ${chainId}.`);
+        return { ...chain.createTestCheckoutConfiguration(receiverAddress),
+            receipt: { invoiceNumber: `TEST-${crypto.randomUUID()}`, memo: 'Test payment only. Test tokens have no monetary value.' } };
+    }
+
     getTransactionExplorerUrl(chainId: PaymentChain, network: string, transactionId: string): string | undefined {
         return this.paymentChains.get(chainId)?.getTransactionExplorerUrl?.(network, transactionId);
     }

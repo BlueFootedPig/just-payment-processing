@@ -7,6 +7,7 @@ import { PolygonPaymentChain } from './polygon/PolygonPaymentChain';
 import PolygonChainCheckout from './polygon/PolygonChainCheckout';
 import { EthereumPaymentChain } from './ethereum/EthereumPaymentChain';
 import EthereumChainCheckout from './ethereum/EthereumChainCheckout';
+import type { PaymentChain } from '../types/payment';
 
 /** The single composition point for built-in blockchains. Every client gets its own registry. */
 export function createPaymentChainCheckoutRegistry(): PaymentChainCheckoutRegistry {
@@ -15,4 +16,9 @@ export function createPaymentChainCheckoutRegistry(): PaymentChainCheckoutRegist
         .registerPaymentChain(new SolanaPaymentChain(), SolanaChainCheckout)
         .registerPaymentChain(new PolygonPaymentChain(), PolygonChainCheckout)
         .registerPaymentChain(new EthereumPaymentChain(), EthereumChainCheckout);
+}
+
+/** Two inputs, test networks only. Advanced checkout configuration remains explicit. */
+export function createTestCheckoutConfiguration(receiverAddress: string, chain: PaymentChain) {
+    return createPaymentChainCheckoutRegistry().createTestCheckoutConfiguration(receiverAddress, chain);
 }

@@ -9,7 +9,7 @@ export { PaymentChainRegistry } from './core/PaymentChainRegistry';
 export type { PaymentChainDefinition, PaymentRoute, PaymentSelection, PaymentWalletOption, PaymentAssetOption } from './core/PaymentChainDefinition';
 export { PaymentChainCheckoutRegistry } from './Components/PaymentPopup/PaymentChainCheckoutRegistry';
 export type { PaymentChainCheckoutAdapterProps } from './Components/PaymentPopup/PaymentChainCheckoutAdapter';
-export { createPaymentChainCheckoutRegistry } from './chains/createPaymentChainCheckoutRegistry';
+export { createPaymentChainCheckoutRegistry, createTestCheckoutConfiguration } from './chains/createPaymentChainCheckoutRegistry';
 export { AlgorandPaymentChain } from './chains/algorand/AlgorandPaymentChain';
 export type { AlgorandCheckoutConfiguration } from './chains/algorand/AlgorandPaymentChain';
 export { SolanaPaymentChain } from './chains/solana/SolanaPaymentChain';

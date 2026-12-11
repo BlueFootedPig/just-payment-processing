@@ -2,6 +2,12 @@
 
 Contributor architecture and maintenance guidance. For installation and merchant integration, see [README.md](README.md).
 
+Current design and naming conventions are summarized in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Favor minimal setup with explicit,
+safe defaults: `openTestCheckout(receiverAddress, chain)` is the two-parameter
+test entry point. Defaults belong to each blockchain implementation, always use
+test networks and test USDC, and must not change explicit production settings.
+
 ## Future AI Guidance
 
 This section is intentionally written for future maintainers and AI coding agents. Do not remove or contradict these principles unless the product direction has explicitly changed.

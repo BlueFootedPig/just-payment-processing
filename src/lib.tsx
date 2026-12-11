@@ -45,7 +45,7 @@ class ReactPopupRenderer implements JustPaymentRenderer {
 
 /** Separate renderer and chain registry for each merchant checkout client. */
 export function createJustPaymentClient(paymentChains = createPaymentChainCheckoutRegistry()): JustPaymentClient {
-    return new JustPaymentClient(new ReactPopupRenderer(paymentChains));
+    return new JustPaymentClient(new ReactPopupRenderer(paymentChains), paymentChains);
 }
 
 const justPayment = createJustPaymentClient();

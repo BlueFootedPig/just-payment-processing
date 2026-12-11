@@ -1,11 +1,18 @@
 import type { InitOptions } from '../../core/JustPaymentClient';
 import type { PaymentChainDefinition, PaymentRoute, PaymentSelection } from '../../core/PaymentChainDefinition';
 import type { SolanaCheckoutConfig } from '../../types/payment';
-import { resolveSolanaAsset } from '../../utils/solanaAssets';
+import { resolveSolanaAsset, isValidSolanaAddress } from '../../utils/solanaAssets';
+import { createSolanaStablecoinPayment } from '../../config/stablecoins';
 
 export class SolanaPaymentChain implements PaymentChainDefinition<SolanaCheckoutConfig> {
     readonly chainId = 'solana' as const;
     readonly displayName = 'Solana';
+
+    createTestCheckoutConfiguration(receiverAddress: string): InitOptions {
+        if (!isValidSolanaAddress(receiverAddress)) throw new Error('Enter a valid Solana receiving address.');
+        return { merchantWalletAddress: '', solana: { merchantWalletAddress: receiverAddress, network: 'devnet',
+            assets: [createSolanaStablecoinPayment('USDC', '1.00', 'devnet')] } };
+    }
 
     getTransactionExplorerUrl(network: string, transactionId: string): string | undefined {
         if (network !== 'mainnet-beta' && network !== 'devnet') return undefined;

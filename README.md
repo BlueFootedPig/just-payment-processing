@@ -1,14 +1,63 @@
 # Just Payment Processing
 
-A browser checkout module for direct Algorand, Solana, Polygon, and Ethereum payments with a receipt attached to each payment.
+Just Payment is a configurable browser crypto checkout for independent merchants. Customers pay directly from existing wallets on Algorand, Solana, Polygon, or Ethereum. Every confirmed payment returns a transaction reference and receipt; Algorand/Solana can also carry a public receipt reference on-chain.
 
-Created by **bluefootedpig** · [MIT license](LICENSE) · [Download v0.1.0 preview](https://github.com/BlueFootedPig/just-payment-processing/releases/tag/v0.1.0) · **[Donate to support development](DONATE.md)**
+Created by **bluefootedpig** · [MIT license](LICENSE) · [Older v0.1.0 archive](https://github.com/BlueFootedPig/just-payment-processing/releases/tag/v0.1.0) · **[Donate to support development](DONATE.md)**
 
 Donation wallet (Algorand): `VJVQKGORMMHVVA2W3OEODQTRNY6YQ73MRZYUYJVT3YHO3C6VVJK7YHQLBM`. MainNet USDC donations are pending recipient opt-in; see the donation guide before sending tokens. No hosted checkout URL is available yet.
 
-Think of it as the digital version of paying from your wallet and keeping the sales receipt: the customer approves a payment in their own wallet, the merchant receives the funds, and the confirmed transaction records a compact reference to the sale. Customers and merchants can later use the transaction ID to inspect the payment and its receipt.
+Think of it as the digital version of paying from your wallet and keeping the sales receipt: the customer approves a payment in their own wallet, the merchant receives the funds, and the checkout returns a transaction reference linked to the sale. Algorand and Solana also support public note/memo references; EVM receipts remain in the checkout result. Customers and merchants can later use the transaction ID to inspect the payment and its receipt.
 
 The module connects an existing wallet; it does not create wallets or hold funds or private keys. The merchant supplies the receiving address, accepted assets, prices, and receipt. The customer's wallet signs the transfer.
+
+## Quick start: two parameters to test
+
+From a clone of this repository:
+
+```sh
+npm ci
+npm start -- --port 3000
+```
+
+Open `http://localhost:3000/?mode=test` for the receiver-address test form.
+For the two-parameter API, install the current source into your app (Node 22+):
+
+```sh
+npm install "git+https://github.com/BlueFootedPig/just-payment-processing.git#main"
+```
+
+```js
+import { JustPayment } from 'just-payment-processing';
+import 'just-payment-processing/style.css';
+
+// Call from a button click. Only a receiving address and chain are required.
+JustPayment.openTestCheckout('YOUR_RECEIVING_ADDRESS', 'polygon');
+```
+
+| Chain parameter | Default test network | Default payment |
+| --- | --- | --- |
+| `algorand` | TestNet | 1.00 test USDC |
+| `solana` | Devnet | 1.00 test USDC |
+| `polygon` | Amoy | 1.00 test USDC |
+| `ethereum` | Sepolia | 1.00 test USDC |
+
+Defaults include the public RPC, supported wallets, token identifier/decimals,
+and a unique test invoice. Each chain owns these defaults. This API always uses
+test networks; it never defaults to Mainnet or sends without wallet approval.
+It configures a test payment, but does not create or fund wallets: the payer
+needs test USDC and fee currency (ALGO/SOL/POL/ETH). Use separate payer and
+receiver accounts; Algorand receivers need TestNet USDC opt-in.
+
+React apps can spread `createTestCheckoutConfiguration(address, chain)` into
+`PaymentPopup`, alongside their usual `isOpen`/`onClose` UI state. For real
+payments or multiple chains, use `JustPayment.init(options)` with explicit
+networks, receiving addresses, assets and prices. Branding, receipts, callbacks,
+RPCs and wallet preferences remain configurable. Pin a tested commit for a
+repeatable installation; the example follows main for initial evaluation.
+The repository is the current source; the v0.1.0 archive is an older API.
+
+Architecture, SOLID boundaries and domain naming conventions are described in
+[the design guide](docs/ARCHITECTURE.md).
 
 ## What it can do
 

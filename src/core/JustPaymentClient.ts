@@ -1,5 +1,7 @@
 import { AlgorandNetwork, PaymentAsset, PaymentMode, PaymentReceipt, PaymentResult, SolanaCheckoutConfig, PolygonCheckoutConfig, EthereumCheckoutConfig } from '../types/payment';
 import { CheckoutBranding, CheckoutTheme } from './checkoutTheme';
+import type { PaymentChainRegistry } from './PaymentChainRegistry';
+import type { PaymentChain } from '../types/payment';
 
 export interface InitOptions {
     branding?: CheckoutBranding;
@@ -26,7 +28,13 @@ export class JustPaymentClient {
     private options: InitOptions = { merchantWalletAddress: '' };
     private isOpen = false;
 
-    constructor(private readonly renderer: JustPaymentRenderer) { }
+    constructor(private readonly renderer: JustPaymentRenderer,
+        private readonly paymentChains?: Pick<PaymentChainRegistry, 'createTestCheckoutConfiguration'>) { }
+
+    openTestCheckout(receiverAddress: string, chain: PaymentChain) {
+        if (!this.paymentChains) throw new Error('This client has no test checkout configuration provider.');
+        this.init(this.paymentChains.createTestCheckoutConfiguration(receiverAddress, chain));
+    }
 
     init(options: InitOptions) {
         this.options = options;

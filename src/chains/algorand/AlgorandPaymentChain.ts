@@ -3,6 +3,8 @@ import type { PaymentChainDefinition, PaymentRoute, PaymentSelection } from '../
 import type { AlgorandNetwork, PaymentAsset } from '../../types/payment';
 import { resolvePaymentAssets, toAtomicUnits } from '../../utils/paymentAssets';
 import { getPreferredAlgorandNetwork, getRememberedAlgorandWallet } from '../../utils/walletMemory';
+import { isValidAddress } from 'algosdk';
+import { createAlgorandStablecoinPayment } from '../../config/stablecoins';
 
 export interface AlgorandCheckoutConfiguration {
     merchantWalletAddress: string;
@@ -13,6 +15,12 @@ export interface AlgorandCheckoutConfiguration {
 export class AlgorandPaymentChain implements PaymentChainDefinition<AlgorandCheckoutConfiguration> {
     readonly chainId = 'algorand' as const;
     readonly displayName = 'Algorand';
+
+    createTestCheckoutConfiguration(receiverAddress: string): InitOptions {
+        if (!isValidAddress(receiverAddress)) throw new Error('Enter a valid Algorand receiving address.');
+        return { merchantWalletAddress: receiverAddress, network: 'testnet',
+            assets: [createAlgorandStablecoinPayment('USDC', '1.00')] };
+    }
 
     getTransactionExplorerUrl(network: string, transactionId: string): string | undefined {
         return network === 'mainnet' || network === 'testnet'

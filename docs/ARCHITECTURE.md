@@ -1,0 +1,70 @@
+# Just Payment architecture and conventions
+
+Just Payment is the product name; `just-payment-processing` remains the package
+and repository name. It is a browser checkout module for independent merchants,
+not a custodial wallet or a required hosted payment service. Algorand, Solana,
+Polygon and Ethereum can be configured together in a single checkout.
+
+## Setup principles
+
+- The test entry point is `JustPayment.openTestCheckout(receiverAddress, chain)`.
+  Those are the only required parameters. `createTestCheckoutConfiguration`
+  exposes the same defaults for React and other integrations.
+- Each blockchain owns its test defaults through
+  `createTestCheckoutConfiguration(receiverAddress)`: test network, public RPC
+  defaults, supported wallets, and exactly 1.00 test USDC. The registry adds a
+  unique test invoice. Unknown chains or invalid addresses fail explicitly.
+- This convenience entry point never selects Mainnet. Payers still need a
+  funded test wallet, fee currency, and wallet approval; Algorand receivers need
+  the relevant ASA opt-in. Configuration does not provision wallets or funds.
+- Advanced configuration remains available through `init`/`configure`. Explicit
+  merchant configuration governs real payment methods and prices. Registrations
+  alone do not enable assets. Appearance settings do not alter payment rules.
+
+## Boundaries
+
+`PaymentChainDefinition<TConfiguration>` is the framework-neutral blockchain
+contract. Each implementation owns routes, compatible wallets/assets, payment
+configuration, snapshots, preferences and explorer URLs. Shared EVM behavior is
+encapsulated in `EvmPaymentChain`; native signing and finality checks remain in
+the chain adapters. A common interface must not discard native payment semantics.
+
+`createPaymentChainCheckoutRegistry` is the built-in composition point. Each
+`registerPaymentChain(definition, adapter)` joins the domain implementation to
+the React adapter. The popup consumes the interface and contains no per-chain
+dispatch branches. Shared form and theme components apply to all chains.
+
+`createJustPaymentClient` creates independent renderer and registry state.
+Registries should be retained through the checkout lifecycle. The client
+forwards configuration without enumerating blockchain fields. Extensions can
+augment `InitOptions` and `PaymentChainResultMap` without modifying the popup.
+
+Pending payments retain the selected adapter and copied order configuration
+through close/reopen. A chain copies its own mutable data while retaining live
+provider identity. Unregistered chain settings are ignored. Destroying the
+client or reloading the page ends frontend monitoring.
+
+## Naming and encapsulation
+
+- Types, interfaces and classes use PascalCase; methods and functions use
+  camelCase. Keep names descriptive: `registerPaymentChain`,
+  `getConfiguredPaymentRoutes`, `createPaymentConfiguration`,
+  `captureChainConfiguration`, `getTransactionExplorerUrl`.
+- Avoid vague public operations such as `register`, `process` or `handle` when
+  the domain operation can be named. Use established blockchain vocabulary:
+  Algorand ASA/signed transaction, Solana mint/transfer request, EVM token
+  contract/transfer, transaction receipt and finality.
+- Use one class per file, focused modules, injected dependencies and the
+  smallest useful interfaces. Keep UI, configuration, signing/submission,
+  confirmation, and client lifecycle responsibilities separate.
+- Add a new chain's implementation and registration rather than introducing
+  conditionals throughout checkout. Preserve typed results and compatibility
+  with existing merchants. Add defaults deliberately; never silently substitute
+  a token, network or receiving address for a production payment.
+
+## Verification
+
+Run TypeScript, unit/integration tests, demo/library builds and the dependency
+audit as described in `MAINTAINERS.md`. Test defaults for every supported chain,
+multi-chain selection, provider snapshots, extension typing, independent clients
+and pending-payment behavior. Mocked tests do not certify live wallet payments.

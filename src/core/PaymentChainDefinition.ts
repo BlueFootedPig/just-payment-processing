@@ -25,6 +25,7 @@ export interface PaymentSelection { route: string; wallet: string; asset: string
 export interface PaymentChainDefinition<TConfiguration = unknown> {
     readonly chainId: PaymentChain;
     readonly displayName: string;
+    createTestCheckoutConfiguration?(receiverAddress: string): InitOptions;
     getConfiguredPaymentRoutes(checkout: InitOptions): PaymentRoute[];
     createPaymentConfiguration(checkout: InitOptions, route: PaymentRoute, selection: PaymentSelection): TConfiguration;
     /** Copy chain-owned configuration; keep live wallet providers by identity. */

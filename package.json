@@ -12,7 +12,7 @@
   },
   "homepage": "https://github.com/BlueFootedPig/just-payment-processing#readme",
   "private": false,
-  "description": "Algorand crypto payment checkout popup for React merchant sites.",
+  "description": "Configurable browser crypto checkout for independent merchants: direct wallet payments across Algorand, Solana, Polygon and Ethereum.",
   "main": "./dist/just-payment-processing.umd.js",
   "module": "./dist/just-payment-processing.es.js",
   "types": "./dist/module.d.ts",
