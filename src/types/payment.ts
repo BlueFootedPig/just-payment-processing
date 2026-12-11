@@ -1,6 +1,13 @@
 export type AlgorandNetwork = 'testnet' | 'mainnet';
 export type SolanaNetwork = 'mainnet-beta' | 'devnet';
-export type PaymentChain = 'algorand' | 'solana' | 'polygon' | 'ethereum';
+/** Augment this map in an extension to add a blockchain's typed payment result. */
+export interface PaymentChainResultMap {
+    algorand: AlgorandPaymentResult;
+    solana: SolanaPaymentResult;
+    polygon: PolygonPaymentResult;
+    ethereum: EthereumPaymentResult;
+}
+export type PaymentChain = keyof PaymentChainResultMap;
 export type EthereumNetwork = 'mainnet' | 'sepolia';
 export type EthereumStablecoin = 'USDC' | 'USDS';
 export type EvmWalletType = 'metamask' | 'coinbase' | 'rabby' | 'injected';
@@ -170,4 +177,4 @@ export interface SolanaPaymentResult {
     receipt: string;
 }
 
-export type PaymentResult = AlgorandPaymentResult | SolanaPaymentResult | PolygonPaymentResult | EthereumPaymentResult;
+export type PaymentResult = PaymentChainResultMap[PaymentChain];

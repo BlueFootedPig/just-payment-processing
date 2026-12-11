@@ -10,7 +10,7 @@ export default defineConfig({
     react(),
     dts({
       entryRoot: 'src',
-      include: ['src/vite-env.d.ts', 'src/module.ts', 'src/lib.tsx', 'src/core', 'src/Components/PaymentPopup/PaymentPopup.tsx', 'src/config', 'src/types', 'src/utils'],
+      include: ['src/vite-env.d.ts', 'src/module.ts', 'src/lib.tsx', 'src/core', 'src/chains', 'src/Components/PaymentPopup', 'src/config', 'src/types', 'src/utils'],
       exclude: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'src/setupTests.ts']
     })
   ],

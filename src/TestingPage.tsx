@@ -8,9 +8,11 @@ import { isValidSolanaAddress } from './utils/solanaAssets';
 import { isEvmAddress } from './utils/evmPayment';
 import { PaymentResult } from './types/payment';
 import './TestingPage.css';
+import { createPaymentChainCheckoutRegistry } from './chains/createPaymentChainCheckoutRegistry';
 
 /** Static harness with fixed public test networks and published test USDC identifiers. */
 export default function TestingPage() {
+    const [paymentChains] = React.useState(createPaymentChainCheckoutRegistry);
     const [algorand, setAlgorand] = React.useState('');
     const [solana, setSolana] = React.useState('');
     const [evm, setEvm] = React.useState('');
@@ -42,10 +44,7 @@ export default function TestingPage() {
             onPaymentComplete: setResult });
         setOpen(true);
     };
-    const explorer = result ? {
-        algorand: 'https://lora.algokit.io/testnet/transaction/', solana: 'https://explorer.solana.com/tx/',
-        polygon: 'https://amoy.polygonscan.com/tx/', ethereum: 'https://sepolia.etherscan.io/tx/'
-    }[result.chain] + encodeURIComponent(result.transaction.id) + (result.chain === 'solana' ? '?cluster=devnet' : '') : '';
+    const explorer = result && paymentChains.getTransactionExplorerUrl(result.chain, result.network, result.transaction.id);
     return <main className="testing-page">
         <h1>Testnet payment checkout</h1>
         <p>Use your existing test wallet. Enter a receiving address for each chain you want to offer; leave others blank.</p>
@@ -63,9 +62,9 @@ export default function TestingPage() {
             <button type="submit" disabled={!!checkout && !result}>Start test checkout</button>
             {checkout && !open && !result && <button type="button" onClick={() => setOpen(true)}>Resume checkout</button>}
         </form>
-        {checkout && <PaymentPopup {...checkout} isOpen={open} />}
+        {checkout && <PaymentPopup {...checkout} paymentChains={paymentChains} isOpen={open} />}
         {result && <section><h2>Payment confirmed</h2><p>{result.chain} · {result.network} · {result.asset.amount} {result.asset.symbol}</p>
-            <a href={explorer} target="_blank" rel="noreferrer">View confirmed transaction</a>
+            {explorer && <a href={explorer} target="_blank" rel="noreferrer">View confirmed transaction</a>}
             <pre>{JSON.stringify(result, null, 2)}</pre></section>}
     </main>;
 }

@@ -2,12 +2,15 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import PaymentPopup from './Components/PaymentPopup/PaymentPopup';
 import { InitOptions, JustPaymentClient, JustPaymentRenderer } from './core/JustPaymentClient';
+import { createPaymentChainCheckoutRegistry } from './chains/createPaymentChainCheckoutRegistry';
+import type { PaymentChainCheckoutRegistry } from './Components/PaymentPopup/PaymentChainCheckoutRegistry';
 
 export type { InitOptions } from './core/JustPaymentClient';
 
 class ReactPopupRenderer implements JustPaymentRenderer {
     private root: ReactDOM.Root | null = null;
     private container: HTMLElement | null = null;
+    constructor(private readonly paymentChains: PaymentChainCheckoutRegistry) { }
 
     render(options: InitOptions, isOpen: boolean, onClose: () => void) {
         this.ensureRoot();
@@ -17,23 +20,7 @@ class ReactPopupRenderer implements JustPaymentRenderer {
         }
 
         this.root.render(
-            <PaymentPopup
-                branding={options.branding}
-                theme={options.theme}
-                merchantWalletAddress={options.merchantWalletAddress}
-                assets={options.assets}
-                network={options.network}
-                solana={options.solana}
-                polygon={options.polygon}
-                ethereum={options.ethereum}
-                receipt={options.receipt}
-                rememberWallet={options.rememberWallet}
-                mode={options.mode}
-                donationDefaultAmount={options.donationDefaultAmount}
-                onPaymentComplete={options.onPaymentComplete}
-                isOpen={isOpen}
-                onClose={onClose}
-            />
+            <PaymentPopup {...options} paymentChains={this.paymentChains} isOpen={isOpen} onClose={onClose} />
         );
     }
 
@@ -50,13 +37,18 @@ class ReactPopupRenderer implements JustPaymentRenderer {
         }
 
         this.container = document.createElement('div');
-        this.container.id = 'just-payment-root';
+        this.container.className = 'just-payment-root';
         document.body.appendChild(this.container);
         this.root = ReactDOM.createRoot(this.container);
     }
 }
 
-const justPayment = new JustPaymentClient(new ReactPopupRenderer());
+/** Separate renderer and chain registry for each merchant checkout client. */
+export function createJustPaymentClient(paymentChains = createPaymentChainCheckoutRegistry()): JustPaymentClient {
+    return new JustPaymentClient(new ReactPopupRenderer(paymentChains));
+}
+
+const justPayment = createJustPaymentClient();
 
 if (typeof window !== 'undefined') {
     (window as any).JustPayment = justPayment;

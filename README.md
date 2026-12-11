@@ -648,6 +648,54 @@ Quantoz's [integration guide](https://docs.ai.quantozpay.com/hackathon/guide/#wh
 
 ## Reactive payment choices and EVM wallets
 
+### Blockchain modules and independent checkout clients
+
+Each blockchain implements `PaymentChainDefinition<TConfiguration>` and owns
+its configured routes, wallet/asset compatibility, selected payment configuration,
+configuration snapshot, preferences, and optional transaction explorer links.
+Native terms stay inside the chain: Algorand ASAs and signed transactions,
+Solana token mints and transfer requests, and EVM token contracts and transfers.
+Transaction signing and finality verification remain in the existing adapters.
+
+`src/chains/createPaymentChainCheckoutRegistry.ts` is the single composition
+point for built-in chains. `registerPaymentChain(chain, adapter)` connects a
+domain definition to its React checkout adapter. The popup consumes that
+interface and has no blockchain switch. Domain contracts and `PaymentChainRegistry`
+do not import React. Adapter component identity and selected configuration stay
+stable while an in-flight payment is monitored.
+
+The default checkout still supports multiple configured blockchains at once.
+Registration makes an implementation available; it does not enable an asset or
+network that the merchant has not configured. Existing React props and
+`JustPayment.init` options remain supported.
+
+```ts
+import { createJustPaymentClient, createPaymentChainCheckoutRegistry } from 'just-payment-processing';
+
+const paymentChains = createPaymentChainCheckoutRegistry();
+const shopCheckout = createJustPaymentClient(paymentChains);
+// Existing options can contain Algorand, Solana, Polygon and Ethereum together.
+shopCheckout.init(merchantPaymentOptions);
+shopCheckout.close(); // Pending payment monitoring survives closing the popup.
+// Call shopCheckout.destroy() only when finished with this client.
+```
+
+Each factory call creates a separate registry and renderer. For a restricted
+client, construct `new PaymentChainCheckoutRegistry()` and call
+`registerPaymentChain(new PolygonPaymentChain(), PolygonChainCheckout)`, for
+example. Pass that registry to `createJustPaymentClient(registry)` or the React
+`PaymentPopup` prop `paymentChains={registry}`. Create registries outside React
+render or retain them with `useState`/`useMemo`; do not recreate them during
+wallet approval.
+
+Extensions add their chain's configuration through TypeScript declaration
+merging of `InitOptions` and their typed result through `PaymentChainResultMap`.
+Implement the chain definition and checkout adapter, then register that pair;
+the shared selectors and client renderer do not need new chain-specific branches.
+Wallet provider objects stay live by identity; registered chains copy their own
+mutable configuration, and checkout copies its common order/branding data.
+Unregistered chain settings are not interpreted or copied by another chain.
+
 Only configured assets valid for their network appear. Empty configurations show an empty state. Wallet and asset lists place the selected route first, followed by a disabled divider and the other configured routes. Selecting an option on another route changes the chain/network automatically. Cross-route asset selection chooses that route's first supported wallet. Manual chain selection preserves compatible choices where possible. Automatically changed fields show blue borders and inline “Changed to …” labels; manually changing a field clears its label.
 
 Polygon and Ethereum both support MetaMask, Coinbase Wallet, and Rabby, in that default order. These connect existing wallets to real chain transactions. The module never creates accounts or holds keys. This integration supports browser-injected providers; it does not include a Coinbase SDK mobile bridge or WalletConnect QR connector. Algorand uses its own wallet protocol through Pera/Exodus; EVM is the shared execution environment used by Ethereum and Polygon, not an extra wallet.

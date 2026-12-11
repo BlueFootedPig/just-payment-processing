@@ -49,6 +49,20 @@ The first supported chain is Algorand on TestNet. Algorand wallet support is rou
 
 ### Code Writing Guidelines
 
+Blockchain extension boundary: implement `PaymentChainDefinition<TConfiguration>`
+in `src/chains/<chain>/`, then register it with its React adapter in
+`createPaymentChainCheckoutRegistry`. Keep blockchain-specific configuration,
+wallet compatibility, asset resolution, snapshotting, and explorer links in that
+module. Do not add blockchain conditionals to `PaymentPopup`, selection rules,
+or the browser client renderer. Multiple registered chains may be configured
+for the same checkout. Registries/renderers belong to their client; never mutate
+a global registry to configure one merchant. Native signing/submission/finality
+logic remains in the chain's adapters and must retain its security checks.
+Use descriptive operations such as `registerPaymentChain`,
+`getConfiguredPaymentRoutes`, and `createPaymentConfiguration`. New blockchain
+types can augment `PaymentChainResultMap` and `InitOptions` without widening
+existing results to untyped strings or replacing native transaction vocabulary.
+
 Use these rules for all new code and refactors:
 
 - Prefer TypeScript names that feel natural to C# developers: `camelCase` for variables and functions, `PascalCase` for types, interfaces, classes, and React components.

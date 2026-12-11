@@ -7,14 +7,16 @@ import { exodus } from '@txnlab/use-wallet-exodus';
 import { getAlgorandConfig, getDefaultAlgorandNetwork } from '../../config/algorand';
 import { AlgorandNetwork, AlgorandWalletType, PaymentReceipt, ResolvedPaymentAsset } from '../../types/payment';
 import { PaymentFormProps } from './PaymentForm';
-import type { PaymentPopupProps } from './PaymentPopup';
+import type { InitOptions } from '../../core/JustPaymentClient';
 import { resolvePaymentAssets, toAtomicUnits } from '../../utils/paymentAssets';
 import { createAlgorandPaymentResult } from '../../utils/paymentResult';
 import { createDefaultReceipt, encodeReceiptNote, serializeReceipt } from '../../utils/receipt';
 import { getPreferredAlgorandNetwork, getRememberedAlgorandWallet, rememberWallet } from '../../utils/walletMemory';
 import { createDonationReceipt } from '../../utils/donation';
 
-interface Props extends PaymentPopupProps {
+type AlgorandCheckoutOptions = Pick<InitOptions, 'merchantWalletAddress' | 'assets' | 'network' | 'receipt' | 'rememberWallet' | 'mode' | 'donationDefaultAmount' | 'onPaymentComplete'> & { isOpen: boolean };
+
+interface AlgorandPaymentAdapterProps extends AlgorandCheckoutOptions {
     walletType: AlgorandWalletType;
     children: (model: PaymentFormProps) => React.ReactElement | null;
 }
@@ -61,7 +63,7 @@ function toUseWalletNetworkConfig(network: AlgorandNetwork) {
     };
 }
 
-function AlgorandPaymentAdapter(props: Props) {
+function AlgorandPaymentAdapter(props: AlgorandPaymentAdapterProps) {
     const initialNetwork = React.useMemo(() => getInitialNetwork(props), [props.assets, props.network]);
     const walletManager = React.useMemo(() => createAlgorandWalletManager(initialNetwork), []);
 
@@ -72,7 +74,7 @@ function AlgorandPaymentAdapter(props: Props) {
     );
 }
 
-function PaymentPopupInner(props: Props & { initialNetwork: AlgorandNetwork; walletManager: WalletManager }) {
+function PaymentPopupInner(props: AlgorandPaymentAdapterProps & { initialNetwork: AlgorandNetwork; walletManager: WalletManager }) {
     const { activeNetwork, setActiveNetwork } = useNetwork();
     const { wallets, activeWallet, activeAddress } = useWallet();
     const [selectedNetwork, setSelectedNetwork] = React.useState<AlgorandNetwork>(props.initialNetwork);
@@ -314,7 +316,7 @@ function PaymentPopupInner(props: Props & { initialNetwork: AlgorandNetwork; wal
     });
 }
 
-function getInitialNetwork(props: PaymentPopupProps): AlgorandNetwork {
+function getInitialNetwork(props: AlgorandCheckoutOptions): AlgorandNetwork {
     if (props.network) {
         return props.network;
     }
@@ -325,7 +327,7 @@ function getInitialNetwork(props: PaymentPopupProps): AlgorandNetwork {
     return availableNetworks.includes(preferredNetwork) ? preferredNetwork : availableNetworks[0] || getDefaultAlgorandNetwork();
 }
 
-function getAvailableNetworks(props: PaymentPopupProps): AlgorandNetwork[] {
+function getAvailableNetworks(props: AlgorandCheckoutOptions): AlgorandNetwork[] {
     if (props.network) {
         return [props.network];
     }
@@ -342,17 +344,17 @@ function getAvailableNetworks(props: PaymentPopupProps): AlgorandNetwork[] {
         });
 }
 
-function getResolvedAssets(props: PaymentPopupProps, network: AlgorandNetwork): ResolvedPaymentAsset[] {
+function getResolvedAssets(props: AlgorandCheckoutOptions, network: AlgorandNetwork): ResolvedPaymentAsset[] {
     return resolvePaymentAssets(props.assets, network);
 }
 
-function getSelectedAsset(props: PaymentPopupProps, network: AlgorandNetwork, selectedAssetKey: string): ResolvedPaymentAsset | undefined {
+function getSelectedAsset(props: AlgorandCheckoutOptions, network: AlgorandNetwork, selectedAssetKey: string): ResolvedPaymentAsset | undefined {
     const resolvedAssets = getResolvedAssets(props, network);
 
     return resolvedAssets.find(asset => asset.key === selectedAssetKey) || resolvedAssets[0];
 }
 
-function getReceipt(props: PaymentPopupProps, selectedAsset: ResolvedPaymentAsset, acknowledged = false): PaymentReceipt {
+function getReceipt(props: AlgorandCheckoutOptions, selectedAsset: ResolvedPaymentAsset, acknowledged = false): PaymentReceipt {
     if (props.mode === 'donation') return createDonationReceipt(props.receipt, selectedAsset, acknowledged);
     return props.receipt || createDefaultReceipt(props.merchantWalletAddress, selectedAsset);
 }
@@ -371,7 +373,7 @@ function getOrderedWalletOptions(network: AlgorandNetwork): WalletOption[] {
 }
 
 function rememberConnectedWallet(
-    props: PaymentPopupProps,
+    props: AlgorandCheckoutOptions,
     address: string,
     network: AlgorandNetwork,
     walletType: AlgorandWalletType,
@@ -396,7 +398,7 @@ function rememberConnectedWallet(
 }
 
 function createTransferTransaction(
-    props: PaymentPopupProps,
+    props: AlgorandCheckoutOptions,
     suggestedParams: algosdk.SuggestedParams,
     selectedAsset: ResolvedPaymentAsset,
     payerAddress: string,

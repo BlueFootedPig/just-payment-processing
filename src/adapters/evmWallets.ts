@@ -1,11 +1,7 @@
 import { EvmWalletProvider, EvmWalletType } from '../types/payment';
 
-export const EVM_WALLETS: Record<EvmWalletType, { label: string; rdns?: string }> = {
-    metamask: { label: 'MetaMask', rdns: 'io.metamask' },
-    coinbase: { label: 'Coinbase Wallet', rdns: 'com.coinbase.wallet' },
-    rabby: { label: 'Rabby', rdns: 'io.rabby' },
-    injected: { label: 'Other EVM wallet' }
-};
+import { EVM_WALLETS } from '../config/evmWallets';
+export { EVM_WALLETS } from '../config/evmWallets';
 
 type Injected = EvmWalletProvider & {
     isMetaMask?: boolean; isCoinbaseWallet?: boolean; isRabby?: boolean; providers?: Injected[];

@@ -1,0 +1,34 @@
+import type { InitOptions } from './JustPaymentClient';
+import type { PaymentChain } from '../types/payment';
+
+export interface PaymentWalletOption { id: string; label: string }
+export interface PaymentAssetOption extends PaymentWalletOption {
+    symbol: string;
+    amount: string | number;
+}
+
+/** A merchant-configured way to pay on one blockchain network. */
+export interface PaymentRoute {
+    id: string;
+    chain: PaymentChain;
+    chainLabel: string;
+    network: string;
+    label: string;
+    assets: PaymentAssetOption[];
+    wallets: PaymentWalletOption[];
+    recipient: string;
+}
+
+export interface PaymentSelection { route: string; wallet: string; asset: string }
+
+/** Blockchain boundary. Implementations own network, wallet and asset rules, not checkout UI. */
+export interface PaymentChainDefinition<TConfiguration = unknown> {
+    readonly chainId: PaymentChain;
+    readonly displayName: string;
+    getConfiguredPaymentRoutes(checkout: InitOptions): PaymentRoute[];
+    createPaymentConfiguration(checkout: InitOptions, route: PaymentRoute, selection: PaymentSelection): TConfiguration;
+    /** Copy chain-owned configuration; keep live wallet providers by identity. */
+    captureChainConfiguration(checkout: InitOptions): Partial<InitOptions>;
+    getPreferredPaymentSelection(checkout: InitOptions, routes: PaymentRoute[]): PaymentSelection | undefined;
+    getTransactionExplorerUrl?(network: string, transactionId: string): string | undefined;
+}

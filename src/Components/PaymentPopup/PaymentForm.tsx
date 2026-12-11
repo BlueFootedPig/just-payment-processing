@@ -41,23 +41,24 @@ export interface PaymentFormProps {
 // Chain adapters supply data and actions to the original checkout form.
 // No chain owns a second payment screen.
 export default function PaymentForm(p: PaymentFormProps) {
+    const checkoutId = React.useId();
     const locked = p.busy || p.success;
     return <>
-        {p.chains && <CheckoutSelect id="just-payment-blockchain" label="Chain" value={p.chain || ''}
+        {p.chains && <CheckoutSelect id={`just-payment-blockchain-${checkoutId}`} label="Chain" value={p.chain || ''}
             options={p.chains} onChange={p.onChainChange!} disabled={locked} changedTo={p.highlights?.chain} />}
         <div className="payment-popup-form-row">
-            <CheckoutSelect id="just-payment-chain" label="Network" value={p.network} options={p.networks}
+            <CheckoutSelect id={`just-payment-chain-${checkoutId}`} label="Network" value={p.network} options={p.networks}
                 onChange={p.onNetworkChange} disabled={locked} changedTo={p.highlights?.network} />
-            <CheckoutSelect id="just-payment-wallet" label="Wallet" value={p.wallet} options={p.wallets}
+            <CheckoutSelect id={`just-payment-wallet-${checkoutId}`} label="Wallet" value={p.wallet} options={p.wallets}
                 onChange={p.onWalletChange} disabled={locked} changedTo={p.highlights?.wallet} />
         </div>
         <div className="payment-popup-form-row">
-            <CheckoutSelect id="just-payment-asset" label="Asset" value={p.assetKey} options={p.assets}
+            <CheckoutSelect id={`just-payment-asset-${checkoutId}`} label="Asset" value={p.assetKey} options={p.assets}
                 onChange={p.onAssetChange} disabled={locked} changedTo={p.highlights?.asset} />
         </div>
         {p.isDonation && p.asset && <div className="payment-popup-form-group">
-            <label className="payment-popup-label" htmlFor="donation-amount">Donation amount ({p.asset.symbol})</label>
-            <input id="donation-amount" className="payment-popup-input" inputMode="decimal" value={p.donationAmount}
+            <label className="payment-popup-label" htmlFor={`donation-amount-${checkoutId}`}>Donation amount ({p.asset.symbol})</label>
+            <input id={`donation-amount-${checkoutId}`} className="payment-popup-input" inputMode="decimal" value={p.donationAmount}
                 disabled={locked} aria-invalid={!p.amountIsValid} onChange={e => p.onAmountChange(e.target.value)} />
             {!p.amountIsValid && <span className="payment-donation-validation">Enter a positive amount with up to {p.asset.decimals} decimal places.</span>}
         </div>}
