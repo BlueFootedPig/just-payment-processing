@@ -12,7 +12,7 @@
   },
   "homepage": "https://github.com/BlueFootedPig/just-payment-processing#readme",
   "private": false,
-  "description": "Configurable browser crypto checkout for independent merchants: direct wallet payments across Algorand, Solana, Polygon and Ethereum.",
+  "description": "Configurable crypto checkout and UI adapters for direct wallet payments across Algorand, Solana, Polygon and Ethereum.",
   "main": "./dist/just-payment-processing.umd.js",
   "module": "./dist/just-payment-processing.es.js",
   "types": "./dist/module.d.ts",
@@ -27,7 +27,15 @@
       "import": "./dist/just-payment-processing.es.js",
       "require": "./dist/just-payment-processing.umd.js"
     },
-    "./style.css": "./dist/just-payment-processing.css"
+    "./style.css": "./dist/just-payment-processing.css",
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    }
   },
   "sideEffects": [
     "*.css"
@@ -50,7 +58,7 @@
     "start": "vite --config vite.demo.config.ts",
     "build": "npm run build:demo && npm run build:lib",
     "build:demo": "vite build --config vite.demo.config.ts",
-    "build:lib": "vite build",
+    "build:lib": "vite build && vite build --mode adapters",
     "test": "vitest run",
     "prepack": "npm run build:lib",
     "pack:local": "npm pack",

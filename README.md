@@ -4,7 +4,7 @@ Just Payment is a configurable browser crypto checkout for independent merchants
 
 Created by **bluefootedpig** · [MIT license](LICENSE) · [Older v0.1.0 archive](https://github.com/BlueFootedPig/just-payment-processing/releases/tag/v0.1.0) · **[Donate to support development](DONATE.md)**
 
-Donation wallet (Algorand): `VJVQKGORMMHVVA2W3OEODQTRNY6YQ73MRZYUYJVT3YHO3C6VVJK7YHQLBM`. MainNet USDC donations are pending recipient opt-in; see the donation guide before sending tokens. No hosted checkout URL is available yet.
+Donation wallet (Algorand): `VJVQKGORMMHVVA2W3OEODQTRNY6YQ73MRZYUYJVT3YHO3C6VVJK7YHQLBM`. MainNet USDC donations are pending recipient opt-in; see the donation guide before sending tokens. The new transfer demo is ready for Cloudflare Pages; publication requires this repository’s Cloudflare deployment secrets.
 
 Think of it as the digital version of paying from your wallet and keeping the sales receipt: the customer approves a payment in their own wallet, the merchant receives the funds, and the checkout returns a transaction reference linked to the sale. Algorand and Solana also support public note/memo references; EVM receipts remain in the checkout result. Customers and merchants can later use the transaction ID to inspect the payment and its receipt.
 
@@ -19,7 +19,7 @@ npm ci
 npm start -- --port 3000
 ```
 
-Open `http://localhost:3000/?mode=test` for the receiver-address test form.
+Open `http://localhost:3000/` for the minimal transfer page. It starts in Testnets; Live networks is an explicit choice and transfers real funds. Choose a blockchain, destination, and USDC amount. Your sending wallet connects in checkout.
 For the two-parameter API, install the current source into your app (Node 22+):
 
 ```sh
@@ -58,6 +58,44 @@ The repository is the current source; the v0.1.0 archive is an older API.
 
 Architecture, SOLID boundaries and domain naming conventions are described in
 [the design guide](docs/ARCHITECTURE.md).
+
+## Separate core and UI adapters
+
+`just-payment-processing/core` exports the framework-neutral client/renderer
+contract, blockchain registry/configuration, transaction builders and verification
+functions. It does not import React or initialize a browser global.
+`just-payment-processing/react` supplies optional checkout UI adapters,
+`PaymentForm`, `CheckoutFrame`, and `PaymentPopup`. Import
+`just-payment-processing/style.css` when using the supplied UI.
+
+Use `new JustPaymentClient(yourRenderer, yourChainRegistry)` from the core
+entry to build your own UI. Or implement `PaymentChainCheckoutAdapterProps`
+and register your own payment adapter with the supplied React UI. The original
+package-root imports remain supported. The demo lives in `src/demo` and is
+not a library entry point. No hosted service is required by the module.
+
+## Published transfer demo
+
+The default page is a minimal transfer utility with a destination input,
+blockchain selector, amount, and Testnets/Live networks choice. The sender is
+the wallet account selected during checkout, never a typed sender address.
+Live mode is labeled before opening checkout; payment still requires wallet
+approval. The page cannot verify recipient ownership. It retains pending
+checkouts on close and does not offer reset while submission is unresolved.
+
+Donate opens this same control in donation mode, using the documented
+Algorand receiving address and native ALGO on Mainnet. Native ALGO does not
+require a USDC opt-in. No EVM or Solana donation address has been assumed.
+
+`.github/workflows/deploy-demo.yml` builds/tests and publishes to the isolated
+Cloudflare Pages project `just-payment-processing` after pushes to main.
+Add repository secrets `CLOUDFLARE_API_TOKEN` (Pages edit permission) and
+`CLOUDFLARE_ACCOUNT_ID`, then run **Publish transfer demo** in Actions.
+The workflow creates the Pages project if needed. Without credentials it builds
+but explicitly reports **not published**. The expected default hostname is
+`https://just-payment-processing.pages.dev`; treat it as pending until
+Cloudflare reports a successful deployment. The theme builder is at
+`?mode=branding`; legacy `?mode=test` links open the transfer page.
 
 ## What it can do
 
@@ -773,3 +811,13 @@ Choices and order details are held fixed during signing/submission/confirmation.
 Run `npm start -- --port 3000`, then open `http://localhost:3000/?mode=test` (or Vite's actual port). Enter receiving addresses and a test USDC amount; blank addresses omit those chains. The page offers only Algorand TestNet, Solana Devnet, Polygon Amoy, and Ethereum Sepolia. It uses the same checkout component as the library. Reuse existing test wallets across branches and deployments; fund them with the appropriate test tokens and fee currency. No seed phrases belong in this form.
 
 The page displays the confirmed transaction and explorer link. It is a local/static test harness, not a deployed service or automated wallet signer. See [TESTING.md](TESTING.md) for the manual acceptance matrix and remaining real-wallet validation.
+
+### Reusing existing Cloudflare credentials
+
+The existing hosting repository, BlueFootedPig/chloeys-cozy-corner, also has a
+**Publish Just Payment demo** workflow. Dispatch it with a reviewed full payment
+commit SHA to reuse its Cloudflare secrets without copying or exposing them. It
+checks out this payment repository and deploys only to just-payment-processing,
+not the storefront project. Main pushes here run build checks; publication via
+the hosting repository is explicitly dispatched until secrets are also assigned
+to this repository.

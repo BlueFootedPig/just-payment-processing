@@ -9,6 +9,7 @@ import { createPaymentChainCheckoutRegistry } from '../../chains/createPaymentCh
 import type { PaymentChainCheckoutRegistry } from './PaymentChainCheckoutRegistry';
 
 export interface PaymentPopupProps extends InitOptions {
+    onPaymentStateChange?: (state: { busy: boolean; success: boolean }) => void;
     paymentChains?: PaymentChainCheckoutRegistry;
     isOpen: boolean;
     onClose: () => void;
@@ -32,7 +33,7 @@ export default function PaymentPopup(props: PaymentPopupProps) {
     const [frozen, setFrozen] = React.useState<{ checkout: InitOptions; paymentChains: PaymentChainCheckoutRegistry } | null>(null);
     const { paymentChains: suppliedPaymentChains, isOpen } = props;
     const checkoutOptions = React.useMemo(() => {
-        const { paymentChains: registry, isOpen: open, onClose: close, ...options } = props;
+        const { paymentChains: registry, isOpen: open, onClose: close, onPaymentStateChange: stateChange, ...options } = props;
         return options;
     }, [props]);
     const config = frozen?.checkout || checkoutOptions;
@@ -49,6 +50,8 @@ export default function PaymentPopup(props: PaymentPopupProps) {
     const busy = React.useRef(false);
     const previousOpen = React.useRef(props.isOpen);
     const [session, setSession] = React.useState(0);
+    const stateChange = React.useRef(props.onPaymentStateChange);
+    stateChange.current = props.onPaymentStateChange;
     React.useEffect(() => {
         if (props.isOpen && !previousOpen.current && !busy.current) {
             locked.current = false;
@@ -85,6 +88,7 @@ export default function PaymentPopup(props: PaymentPopupProps) {
     const reportState = React.useCallback((isBusy: boolean, success: boolean) => {
         busy.current = isBusy;
         locked.current = isBusy || success;
+        stateChange.current?.({ busy: isBusy, success });
         if (!isBusy && !success) setFrozen(previous => previous ? null : previous);
     }, []);
 

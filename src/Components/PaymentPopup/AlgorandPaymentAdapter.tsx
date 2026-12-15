@@ -1,3 +1,4 @@
+import { createAlgorandTransferTransaction } from '../../adapters/algorandPayment';
 import algosdk from "algosdk";
 import * as React from 'react';
 import './PaymentPopup.css';
@@ -249,7 +250,7 @@ function PaymentPopupInner(props: AlgorandPaymentAdapterProps & { initialNetwork
             const receipt = getReceipt(props, selectedAsset, donationAcknowledged);
             const receiptNote = encodeReceiptNote(receipt);
             const serializedReceipt = serializeReceipt(receipt);
-            const txn = createTransferTransaction(props, suggestedParams, selectedAsset, payerAddress, amount, receiptNote);
+            const txn = createAlgorandTransferTransaction(props, suggestedParams, selectedAsset, payerAddress, amount, receiptNote);
             const expectedId = txn.txID();
             setStatus('Approve the payment in your wallet...');
             stage = 'signing';
@@ -394,34 +395,6 @@ function rememberConnectedWallet(
         lastConnectedAt: timestamp,
         lastSuccessfulPaymentAt: wasSuccessfulPayment ? timestamp : undefined,
         lastAssetKey
-    });
-}
-
-function createTransferTransaction(
-    props: AlgorandCheckoutOptions,
-    suggestedParams: algosdk.SuggestedParams,
-    selectedAsset: ResolvedPaymentAsset,
-    payerAddress: string,
-    amount: number,
-    note: Uint8Array
-) {
-    if (selectedAsset.assetId === 0) {
-        return algosdk.makePaymentTxnWithSuggestedParamsFromObject({
-            sender: payerAddress,
-            receiver: props.merchantWalletAddress,
-            amount,
-            note,
-            suggestedParams
-        });
-    }
-
-    return algosdk.makeAssetTransferTxnWithSuggestedParamsFromObject({
-        sender: payerAddress,
-        receiver: props.merchantWalletAddress,
-        assetIndex: selectedAsset.assetId,
-        amount,
-        note,
-        suggestedParams
     });
 }
 

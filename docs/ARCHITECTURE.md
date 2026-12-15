@@ -76,3 +76,16 @@ Run TypeScript, unit/integration tests, demo/library builds and the dependency
 audit as described in `MAINTAINERS.md`. Test defaults for every supported chain,
 multi-chain selection, provider snapshots, extension typing, independent clients
 and pending-payment behavior. Mocked tests do not certify live wallet payments.
+
+## Distribution and reference site
+
+The package publishes independent core and React entry points. Core has no React
+imports or global browser initialization; it exports chain configuration and
+transaction functions. React supplies the shared form/frame and chain UI adapter
+contract. Native Algorand transaction construction and Solana transfer-request,
+RPC and finalized-payment verification helpers live under src/adapters, outside
+React components. The reference transfer site lives under src/demo and is built
+separately. It defaults to test networks, requires an explicit Live selection,
+and uses wallet-selected senders. Donation recipients belong only to demo
+configuration, never module defaults. Cloudflare publication uses the isolated
+just-payment-processing Pages project with GitHub repository secrets.
