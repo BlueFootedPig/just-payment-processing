@@ -7,7 +7,7 @@ The suite covers route selection, configured-only assets, wallet discovery, prov
 
 ## Test setup
 
-Run `npm start -- --port 3000` and open `http://localhost:3000/?mode=test` (use the port Vite prints). Enter receiver addresses for the desired chains and leave others blank. Use a different payer and receiver. Reuse the same test wallets across branches; accounts belong to the blockchain, not the website branch. Connection permissions may need approval on a new website origin.
+Run `npm start -- --port 3000` and open `http://localhost:3000/?mode=test` (use the port Vite prints). Choose a blockchain and enter its destination address. The page starts in Testnets. Select Live networks only for an intentional real transfer. Use a different payer and receiver. Reuse the same test wallets across branches; accounts belong to the blockchain, not the website branch. Connection permissions may need approval on a new website origin.
 
 Fund the payer with test USDC and the network's fee currency. Opt Algorand recipients into TestNet USDC. Configure wallets for the selected test network. Record browser/wallet version, chain/network, receiver, asset identifier, exact amount, transaction ID and observed result for each run. Never record seed phrases.
 
@@ -46,4 +46,6 @@ Manual NVDA/VoiceOver speech output, physical mobile keyboards/devices, and
 OS/browser zoom combinations still need human acceptance checks; these checks
 are not an accessibility certification.
 
-Real wallet approvals and funded testnet payments remain to be performed by a tester with those wallets. No Mainnet transactions are part of this plan. The receiver-address page is included in the demo build; it has not been deployed by this change.
+Real wallet approvals and funded testnet payments remain to be performed by a tester with those wallets. No Mainnet transactions are part of this plan. The transfer page is published at https://just-payment-processing.pages.dev/. The hosting repository workflow deploys a reviewed payment commit to this separate Cloudflare Pages project.
+
+The minimal transfer page replaces the old mock merchant checkout. Test Testnets/Live networks independently, review the destination and selected network before approval, and confirm that Donate targets only the documented Algorand address using native ALGO. The UI and configuration tests do not substitute for funded wallet tests.

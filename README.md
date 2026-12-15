@@ -4,7 +4,7 @@ Just Payment is a configurable browser crypto checkout for independent merchants
 
 Created by **bluefootedpig** · [MIT license](LICENSE) · [Older v0.1.0 archive](https://github.com/BlueFootedPig/just-payment-processing/releases/tag/v0.1.0) · **[Donate to support development](DONATE.md)**
 
-Donation wallet (Algorand): `VJVQKGORMMHVVA2W3OEODQTRNY6YQ73MRZYUYJVT3YHO3C6VVJK7YHQLBM`. MainNet USDC donations are pending recipient opt-in; see the donation guide before sending tokens. The new transfer demo is ready for Cloudflare Pages; publication requires this repository’s Cloudflare deployment secrets.
+Donation wallet (Algorand): `VJVQKGORMMHVVA2W3OEODQTRNY6YQ73MRZYUYJVT3YHO3C6VVJK7YHQLBM`. MainNet USDC donations are pending recipient opt-in; see the donation guide before sending tokens. Try the [published transfer demo](https://just-payment-processing.pages.dev/).
 
 Think of it as the digital version of paying from your wallet and keeping the sales receipt: the customer approves a payment in their own wallet, the merchant receives the funds, and the checkout returns a transaction reference linked to the sale. Algorand and Solana also support public note/memo references; EVM receipts remain in the checkout result. Customers and merchants can later use the transaction ID to inspect the payment and its receipt.
 
@@ -76,6 +76,8 @@ not a library entry point. No hosted service is required by the module.
 
 ## Published transfer demo
 
+**[Open Just Payment](https://just-payment-processing.pages.dev/)** — deployed through the hosting repository’s existing Cloudflare credentials.
+
 The default page is a minimal transfer utility with a destination input,
 blockchain selector, amount, and Testnets/Live networks choice. The sender is
 the wallet account selected during checkout, never a typed sender address.
@@ -92,9 +94,7 @@ Cloudflare Pages project `just-payment-processing` after pushes to main.
 Add repository secrets `CLOUDFLARE_API_TOKEN` (Pages edit permission) and
 `CLOUDFLARE_ACCOUNT_ID`, then run **Publish transfer demo** in Actions.
 The workflow creates the Pages project if needed. Without credentials it builds
-but explicitly reports **not published**. The expected default hostname is
-`https://just-payment-processing.pages.dev`; treat it as pending until
-Cloudflare reports a successful deployment. The theme builder is at
+but explicitly reports **not published**. The published hostname is `https://just-payment-processing.pages.dev`. The theme builder is at
 `?mode=branding`; legacy `?mode=test` links open the transfer page.
 
 ## What it can do

@@ -16,6 +16,5 @@ does not authorize a transfer. Native ALGO does not need an ASA opt-in.
 USDC donations remain unconfigured because recipient opt-in has not been
 reverified. No Solana/EVM donation addresses have been supplied for this project.
 
-Run npm start locally and open the default page. Public hosting is ready through
-the Publish transfer demo workflow, pending Cloudflare repository credentials;
-see README.md. Once deployed, use the default page’s Donate button.
+Run npm start locally and open the default page. Use **Donate** on https://just-payment-processing.pages.dev/. The site is deployed
+through the existing hosting repository’s Cloudflare credentials; see README.md.
