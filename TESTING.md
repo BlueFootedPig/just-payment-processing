@@ -36,4 +36,14 @@ If a wallet does not expose the required test network or link support, record th
 
 ## Execution status
 
+Accessibility implementation verified with automated focus-entry, two-way Tab
+wrapping, Escape, opener restoration, stacked-client and preview-isolation tests.
+The browser check at 320×640 confirmed stacked fields, wrapping recipient text,
+scrollable checkout, Tab/Shift+Tab focus wrapping and Escape returning to Pay.
+Status updates are atomic polite live regions; donation errors are associated
+with their input. Close/buttons have 44px targets and reduced-motion is honored.
+Manual NVDA/VoiceOver speech output, physical mobile keyboards/devices, and
+OS/browser zoom combinations still need human acceptance checks; these checks
+are not an accessibility certification.
+
 Real wallet approvals and funded testnet payments remain to be performed by a tester with those wallets. No Mainnet transactions are part of this plan. The receiver-address page is included in the demo build; it has not been deployed by this change.

@@ -325,3 +325,19 @@
 }
 .payment-popup-container .payment-receipt-items { border-color: var(--jp-border, #806b9e); }
 .payment-brand-signature { text-align: center; color: var(--jp-muted, #cbd5e1); font-size: 0.75rem; }
+
+.payment-popup-container { overscroll-behavior: contain; }
+.payment-popup-container .payment-popup-title { margin: 0; text-align: center; overflow-wrap: anywhere; }
+.payment-popup-header { padding-inline: 30px; }
+.payment-popup-close { min-width: 44px; min-height: 44px; top: 4px; right: 4px; }
+.payment-popup-select, .payment-popup-input, .payment-popup-button { min-height: 44px; }
+.payment-popup-select, .payment-popup-input { font-size: 1rem; }
+.payment-popup-button { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .payment-popup-container { padding: 20px; gap: 16px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+  .payment-popup-receipt { max-height: none; }
+  .payment-receipt-items li, .payment-receipt-summary { flex-wrap: wrap; gap: 4px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .payment-popup-container * { transition: none !important; animation: none !important; }
+}

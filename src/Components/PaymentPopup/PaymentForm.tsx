@@ -59,21 +59,21 @@ export default function PaymentForm(p: PaymentFormProps) {
         {p.isDonation && p.asset && <div className="payment-popup-form-group">
             <label className="payment-popup-label" htmlFor={`donation-amount-${checkoutId}`}>Donation amount ({p.asset.symbol})</label>
             <input id={`donation-amount-${checkoutId}`} className="payment-popup-input" inputMode="decimal" value={p.donationAmount}
-                disabled={locked} aria-invalid={!p.amountIsValid} onChange={e => p.onAmountChange(e.target.value)} />
-            {!p.amountIsValid && <span className="payment-donation-validation">Enter a positive amount with up to {p.asset.decimals} decimal places.</span>}
+                disabled={locked} aria-invalid={!p.amountIsValid} aria-describedby={!p.amountIsValid ? `donation-validation-${checkoutId}` : undefined} onChange={e => p.onAmountChange(e.target.value)} />
+            {!p.amountIsValid && <span id={`donation-validation-${checkoutId}`} className="payment-donation-validation">Enter a positive amount with up to {p.asset.decimals} decimal places.</span>}
         </div>}
         {!p.isDonation && <div className="payment-popup-amount-display">
             {p.asset ? `${p.asset.amount} ${p.asset.symbol}` : 'No supported assets configured'}
         </div>}
         <div className="payment-popup-form-group">
-            <label className="payment-popup-label">{p.isDonation ? 'Donation recipient' : 'Merchant Wallet'}</label>
-            <div className="payment-popup-address">{p.recipient}</div>
+            <span id={`recipient-label-${checkoutId}`} className="payment-popup-label">{p.isDonation ? 'Donation recipient' : 'Merchant Wallet'}</span>
+            <div role="group" aria-labelledby={`recipient-label-${checkoutId}`} className="payment-popup-address">{p.recipient}</div>
         </div>
         {p.receipt && p.asset && <div className="payment-popup-form-group">
-            <label className="payment-popup-label">Receipt Note</label>
+            <span className="payment-popup-label">Receipt Note</span>
             <ReceiptPreview receipt={p.receipt} asset={p.asset} />
         </div>}
-        <div role="status" className={`payment-popup-status ${p.success ? 'success' : p.error ? 'error' : ''}`}>{p.status}</div>
+        <div role="status" aria-live="polite" aria-atomic="true" className={`payment-popup-status ${p.success ? 'success' : p.error ? 'error' : ''}`}>{p.status}</div>
         <div className="payment-popup-actions">
             {p.isDonation && <label className="payment-donation-acknowledgment">
                 <input type="checkbox" checked={p.acknowledged} disabled={locked} onChange={e => p.onAcknowledgedChange(e.target.checked)} />

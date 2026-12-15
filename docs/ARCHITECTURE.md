@@ -64,6 +64,14 @@ client or reloading the page ends frontend monitoring.
 
 ## Verification
 
+Checkout accessibility is encapsulated in `useCheckoutDialog`: focus enters the
+named dialog, Tab/Shift+Tab stay inside, Escape invokes close, and focus returns
+to the opener. The top dialog controls focus when multiple clients are open;
+background branches are inert and scrolling is restored on cleanup. This UI
+lifecycle does not cancel or resubmit pending payments. Appearance previews
+do not activate modal behavior. Controls have visible focus and touch targets;
+validation descriptions and atomic live status updates support assistive tools.
+
 Run TypeScript, unit/integration tests, demo/library builds and the dependency
 audit as described in `MAINTAINERS.md`. Test defaults for every supported chain,
 multi-chain selection, provider snapshots, extension typing, independent clients
