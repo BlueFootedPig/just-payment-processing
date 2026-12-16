@@ -49,3 +49,10 @@ are not an accessibility certification.
 Real wallet approvals and funded testnet payments remain to be performed by a tester with those wallets. No Mainnet transactions are part of this plan. The transfer page is published at https://just-payment-processing.pages.dev/. The hosting repository workflow deploys a reviewed payment commit to this separate Cloudflare Pages project.
 
 The minimal transfer page replaces the old mock merchant checkout. Test Testnets/Live networks independently, review the destination and selected network before approval, and confirm that Donate targets only the documented Algorand address using native ALGO. The UI and configuration tests do not substitute for funded wallet tests.
+
+Payment lifecycle services are additionally exercised in a Node environment
+without React/DOM: immutable request snapshots, single submission, signature
+identity checks, node/network mismatch, uncertain submission locking, finality
+lookup retries, Solana finalized matching/timeout, disposal during connection,
+and observer/preference failures. React tests verify StrictMode reattachment,
+service replacement/disposal, and exactly-once completion notifications.

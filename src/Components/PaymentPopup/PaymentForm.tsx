@@ -3,14 +3,14 @@ import { PaymentReceipt } from '../../types/payment';
 import { DONATION_ACKNOWLEDGMENT } from '../../utils/donation';
 import ReceiptPreview from './ReceiptPreview';
 import CheckoutSelect, { SelectOption } from './CheckoutSelect';
-import { Highlights } from '../../core/checkoutChoices';
+import { PaymentSelectionNotices } from '../../core/checkoutChoices';
 
 type Option = SelectOption;
 export interface PaymentFormProps {
     chains?: Option[];
     chain?: string;
     onChainChange?: (value: string) => void;
-    highlights?: Highlights;
+    highlights?: PaymentSelectionNotices;
     networks: Option[];
     network: string;
     onNetworkChange: (value: string) => void;

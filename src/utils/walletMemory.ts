@@ -13,7 +13,8 @@ export interface RememberedWallet {
 }
 
 function canUseStorage(): boolean {
-    return typeof window !== 'undefined' && Boolean(window.localStorage);
+    try { return typeof window !== 'undefined' && Boolean(window.localStorage); }
+    catch { return false; }
 }
 
 export function getRememberedWallets(): RememberedWallet[] {

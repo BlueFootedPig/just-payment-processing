@@ -2,7 +2,7 @@ import type { InitOptions } from '../../core/JustPaymentClient';
 import type { PaymentChainDefinition, PaymentRoute, PaymentSelection } from '../../core/PaymentChainDefinition';
 import type { AlgorandNetwork, PaymentAsset } from '../../types/payment';
 import { resolvePaymentAssets, toAtomicUnits } from '../../utils/paymentAssets';
-import { getPreferredAlgorandNetwork, getRememberedAlgorandWallet } from '../../utils/walletMemory';
+import { AlgorandWalletPreferences, emptyAlgorandWalletPreferences } from '../../core/payments/AlgorandWalletPreferences';
 import { isValidAddress } from 'algosdk';
 import { createAlgorandStablecoinPayment } from '../../config/stablecoins';
 
@@ -13,6 +13,7 @@ export interface AlgorandCheckoutConfiguration {
 }
 
 export class AlgorandPaymentChain implements PaymentChainDefinition<AlgorandCheckoutConfiguration> {
+    constructor(private readonly walletPreferences: AlgorandWalletPreferences = emptyAlgorandWalletPreferences) { }
     readonly chainId = 'algorand' as const;
     readonly displayName = 'Algorand';
 
@@ -69,11 +70,11 @@ export class AlgorandPaymentChain implements PaymentChainDefinition<AlgorandChec
 
     getPreferredPaymentSelection(checkout: InitOptions, routes: PaymentRoute[]): PaymentSelection | undefined {
         if (checkout.rememberWallet === false) return undefined;
-        const preferredNetwork = getPreferredAlgorandNetwork('testnet');
+        const preferredNetwork = this.walletPreferences.getPreferredNetwork('testnet');
         const route = routes.find(candidate => candidate.chain === this.chainId && candidate.network === preferredNetwork)
             || (routes[0]?.chain === this.chainId ? routes[0] : undefined);
         if (!route) return undefined;
-        const wallet = getRememberedAlgorandWallet(route.network as AlgorandNetwork)?.walletType;
+        const wallet = this.walletPreferences.findRememberedWallet(route.network as AlgorandNetwork)?.walletType;
         return { route: route.id, asset: route.assets[0].id,
             wallet: route.wallets.find(candidate => candidate.id === wallet)?.id || route.wallets[0].id };
     }

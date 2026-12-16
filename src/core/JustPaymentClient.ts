@@ -1,23 +1,8 @@
-import { AlgorandNetwork, PaymentAsset, PaymentMode, PaymentReceipt, PaymentResult, SolanaCheckoutConfig, PolygonCheckoutConfig, EthereumCheckoutConfig } from '../types/payment';
-import { CheckoutBranding, CheckoutTheme } from './checkoutTheme';
+import type { CheckoutPaymentConfiguration, CheckoutAppearanceOptions, CheckoutWalletPreferenceOptions, CheckoutCompletionCallbacks } from './CheckoutConfiguration';
 import type { PaymentChainRegistry } from './PaymentChainRegistry';
 import type { PaymentChain } from '../types/payment';
 
-export interface InitOptions {
-    branding?: CheckoutBranding;
-    theme?: CheckoutTheme;
-    merchantWalletAddress: string;
-    assets?: PaymentAsset[];
-    network?: AlgorandNetwork;
-    solana?: SolanaCheckoutConfig;
-    polygon?: PolygonCheckoutConfig;
-    ethereum?: EthereumCheckoutConfig;
-    receipt?: PaymentReceipt;
-    rememberWallet?: boolean;
-    mode?: PaymentMode;
-    donationDefaultAmount?: number | string;
-    onPaymentComplete?: (result: PaymentResult) => void;
-}
+export interface InitOptions extends CheckoutPaymentConfiguration, CheckoutAppearanceOptions, CheckoutWalletPreferenceOptions, CheckoutCompletionCallbacks { }
 
 export interface JustPaymentRenderer {
     render: (options: InitOptions, isOpen: boolean, onClose: () => void) => void;

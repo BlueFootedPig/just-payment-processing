@@ -821,3 +821,31 @@ checks out this payment repository and deploys only to just-payment-processing,
 not the storefront project. Main pushes here run build checks; publication via
 the hosting repository is explicitly dispatched until secrets are also assigned
 to this repository.
+
+## Use the payment lifecycle with your own UI
+
+The `/core` entry exports `AlgorandPaymentService`,
+`SolanaPaymentService` and `EvmPaymentService`. Supply their typed
+wallet/node/clock dependencies, subscribe to state, then start the payment:
+
+```ts
+const service = new AlgorandPaymentService({
+  wallet: yourWalletConnection, node: yourAlgorandNodeGateway,
+  walletLabel: 'Your wallet', networkLabel: 'Algorand TestNet'
+});
+const unsubscribe = service.subscribeToPaymentState(() => {
+  renderPaymentState(service.getPaymentState());
+});
+await service.startPayment({ recipient, network: 'testnet', asset, receipt });
+// At the end of the UI/application lifetime:
+unsubscribe();
+service.dispose();
+```
+
+These names represent dependencies/data supplied by your application. Services
+run independently of React. The optional React entry provides
+`usePaymentLifecycle(service, onPaymentComplete)` and shared form/frame
+components. Appearance and merchant callbacks stay outside the services.
+Disposing stops monitoring, not the blockchain transaction. A timed-out or
+ambiguous submission must be reconciled before another payment is attempted.
+See [the design guide](docs/ARCHITECTURE.md) for the ports and lifecycle rules.

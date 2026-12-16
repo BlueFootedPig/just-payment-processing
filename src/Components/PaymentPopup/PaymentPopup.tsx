@@ -1,7 +1,7 @@
 import * as React from 'react';
 import './PaymentPopup.css';
 import { InitOptions } from '../../core/JustPaymentClient';
-import { reconcilePaymentSelection, selectPaymentOption, CheckoutRoute, Selection, SelectionField, Highlights } from '../../core/checkoutChoices';
+import { reconcilePaymentSelection, selectPaymentOption, PaymentRoute, PaymentSelection, PaymentSelectionField, PaymentSelectionNotices } from '../../core/checkoutChoices';
 import PaymentForm, { PaymentFormProps } from './PaymentForm';
 import { SelectOption } from './CheckoutSelect';
 import CheckoutFrame from './CheckoutFrame';
@@ -17,8 +17,8 @@ export interface PaymentPopupProps extends InitOptions {
 
 const optionValue = (route: string, id: string) => JSON.stringify([route, id]);
 
-function optionsFor(routes: CheckoutRoute[], current: CheckoutRoute, kind: 'wallets' | 'assets', donation: boolean): SelectOption[] {
-    const options = (route: CheckoutRoute): SelectOption[] => route[kind].map(choice => ({
+function optionsFor(routes: PaymentRoute[], current: PaymentRoute, kind: 'wallets' | 'assets', donation: boolean): SelectOption[] {
+    const options = (route: PaymentRoute): SelectOption[] => route[kind].map(choice => ({
         value: optionValue(route.id, choice.id),
         label: kind === 'assets'
             ? choice.label + ('symbol' in choice ? (donation ? ' (' + choice.symbol + ')' : ' - ' + choice.amount + ' ' + choice.symbol) : '') + ' · ' + route.label
@@ -39,13 +39,13 @@ export default function PaymentPopup(props: PaymentPopupProps) {
     const config = frozen?.checkout || checkoutOptions;
     const paymentChains = frozen?.paymentChains || suppliedPaymentChains || defaultPaymentChains;
     const routes = paymentChains.getConfiguredPaymentRoutes(config);
-    const [selected, setSelected] = React.useState<Selection | undefined>(() => {
+    const [selected, setSelected] = React.useState<PaymentSelection | undefined>(() => {
         const initial = paymentChains.getConfiguredPaymentRoutes(config);
         return reconcilePaymentSelection(initial, paymentChains.getPreferredPaymentSelection(config, initial));
     });
     const selection = reconcilePaymentSelection(routes, selected);
     const route = routes.find(r => r.id === selection?.route);
-    const [highlights, setHighlights] = React.useState<Highlights>({});
+    const [highlights, setHighlights] = React.useState<PaymentSelectionNotices>({});
     const locked = React.useRef(false);
     const busy = React.useRef(false);
     const previousOpen = React.useRef(props.isOpen);
@@ -68,7 +68,7 @@ export default function PaymentPopup(props: PaymentPopupProps) {
         }
     }, [selection?.route, selection?.wallet, selection?.asset, selected]);
 
-    const change = (field: SelectionField, routeId: string, value?: string) => {
+    const change = (field: PaymentSelectionField, routeId: string, value?: string) => {
         if (locked.current || !selection) return;
         const result = selectPaymentOption(routes, selection, field, routeId, value);
         if (!result) return;

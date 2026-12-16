@@ -1,5 +1,6 @@
-import { createAlgorandTransferTransaction } from '../../adapters/algorandPayment';
-import algosdk from "algosdk";
+import { AlgorandPaymentService } from '../../core/payments/AlgorandPaymentService';
+import { createAlgorandNodeGateway } from '../../adapters/algorandNodeGateway';
+import { usePaymentLifecycle } from './usePaymentLifecycle';
 import * as React from 'react';
 import './PaymentPopup.css';
 import { WalletManager, WalletProvider, useNetwork, useWallet } from '@txnlab/use-wallet-react';
@@ -10,8 +11,7 @@ import { AlgorandNetwork, AlgorandWalletType, PaymentReceipt, ResolvedPaymentAss
 import { PaymentFormProps } from './PaymentForm';
 import type { InitOptions } from '../../core/JustPaymentClient';
 import { resolvePaymentAssets, toAtomicUnits } from '../../utils/paymentAssets';
-import { createAlgorandPaymentResult } from '../../utils/paymentResult';
-import { createDefaultReceipt, encodeReceiptNote, serializeReceipt } from '../../utils/receipt';
+import { createDefaultReceipt } from '../../utils/receipt';
 import { getPreferredAlgorandNetwork, getRememberedAlgorandWallet, rememberWallet } from '../../utils/walletMemory';
 import { createDonationReceipt } from '../../utils/donation';
 
@@ -70,36 +70,57 @@ function AlgorandPaymentAdapter(props: AlgorandPaymentAdapterProps) {
 
     return (
         <WalletProvider manager={walletManager}>
-            <PaymentPopupInner {...props} initialNetwork={initialNetwork} walletManager={walletManager} />
+            <AlgorandCheckoutController {...props} initialNetwork={initialNetwork} walletManager={walletManager} />
         </WalletProvider>
     );
 }
 
-function PaymentPopupInner(props: AlgorandPaymentAdapterProps & { initialNetwork: AlgorandNetwork; walletManager: WalletManager }) {
+function AlgorandCheckoutController(props: AlgorandPaymentAdapterProps & { initialNetwork: AlgorandNetwork; walletManager: WalletManager }) {
     const { activeNetwork, setActiveNetwork } = useNetwork();
     const { wallets, activeWallet, activeAddress } = useWallet();
     const [selectedNetwork, setSelectedNetwork] = React.useState<AlgorandNetwork>(props.initialNetwork);
     const [selectedAssetKey, setSelectedAssetKey] = React.useState(() => getResolvedAssets(props, props.initialNetwork)[0]?.key || '');
     const [selectedWalletType, setSelectedWalletType] = React.useState<AlgorandWalletType>(() => props.walletType);
     const [status, setStatus] = React.useState('');
-    const [isSuccess, setIsSuccess] = React.useState(false);
-    const [isProcessing, setIsProcessing] = React.useState(false);
     const [hasError, setHasError] = React.useState(false);
-    const paymentInFlight = React.useRef(false);
-    const unresolved = React.useRef(false);
     const isDonation = props.mode === 'donation';
     const [donationAmount, setDonationAmount] = React.useState(String(props.donationDefaultAmount ?? '5.00'));
     const [donationAcknowledged, setDonationAcknowledged] = React.useState(false);
 
+    const availableWallets = React.useRef(wallets);
+    availableWallets.current = wallets;
+    const currentCheckout = React.useRef(props);
+    currentCheckout.current = props;
+    const [paymentService] = React.useState(() => {
+        const getSelectedWallet = () => availableWallets.current.find(candidate => candidate.id === props.walletType);
+        return new AlgorandPaymentService({
+            walletLabel: WALLET_OPTIONS.find(wallet => wallet.id === props.walletType)?.label || props.walletType,
+            networkLabel: getAlgorandConfig(props.initialNetwork).label,
+            node: createAlgorandNodeGateway(getAlgorandConfig(props.initialNetwork)),
+            wallet: {
+                restoreWalletConnection: async () => {
+                    const wallet = getSelectedWallet();
+                    const signer = wallet && props.walletManager.getWallet(wallet.walletKey);
+                    if (!signer) throw new Error('Selected wallet is not available.');
+                    await signer.resumeSession();
+                    return signer.activeAccount?.address || null;
+                },
+                connectWallet: async () => (await getSelectedWallet()?.connect())?.[0]?.address || null,
+                activateWallet: () => getSelectedWallet()?.setActive(),
+                signTransactions: transactions => props.walletManager.signTransactions(transactions, [0])
+            },
+            recordWalletConnection: (address, assetKey, confirmed) => rememberConnectedWallet(currentCheckout.current, address, props.initialNetwork, props.walletType, assetKey, confirmed)
+        });
+    });
+    const paymentState = usePaymentLifecycle(paymentService, props.onPaymentComplete);
+    const isProcessing = paymentState.busy;
+    const isSuccess = paymentState.success;
     React.useEffect(() => {
-        if (paymentInFlight.current || unresolved.current || isSuccess) return;
+        if (isProcessing || isSuccess) return;
         setDonationAcknowledged(false);
         setDonationAmount(String(props.donationDefaultAmount ?? '5.00'));
-        if (!paymentInFlight.current) {
-            setIsSuccess(false);
-            setStatus('');
-            setHasError(false);
-        }
+        setStatus('');
+        setHasError(false);
     }, [props.isOpen, props.mode, props.donationDefaultAmount]);
 
     React.useEffect(() => {
@@ -120,14 +141,12 @@ function PaymentPopupInner(props: AlgorandPaymentAdapterProps & { initialNetwork
 
     React.useEffect(() => {
         if (activeNetwork !== selectedNetwork) {
-            setActiveNetwork(selectedNetwork).catch((error) => {
+            setActiveNetwork(selectedNetwork).catch(() => {
                 setStatus('Could not switch Algorand network.');
-                setIsSuccess(false);
             });
         }
     }, [activeNetwork, selectedNetwork, setActiveNetwork]);
 
-    const networkConfig = getAlgorandConfig(selectedNetwork);
     const availableNetworks = getAvailableNetworks(props);
     const supportedAssets = getResolvedAssets(props, selectedNetwork);
     const configuredAsset = getSelectedAsset(props, selectedNetwork, selectedAssetKey);
@@ -139,7 +158,6 @@ function PaymentPopupInner(props: AlgorandPaymentAdapterProps & { initialNetwork
     }
     const receiptPreview = selectedAsset ? getReceipt(props, selectedAsset, donationAcknowledged) : null;
     const orderedWalletOptions = getOrderedWalletOptions(selectedNetwork);
-    const selectedWallet = wallets.find(wallet => wallet.id === selectedWalletType);
     const rememberedWallet = getRememberedAlgorandWallet(selectedNetwork, selectedWalletType);
     const selectedWalletLabel = orderedWalletOptions.find(wallet => wallet.id === selectedWalletType)?.label || 'Wallet';
     const connectedDisplayAddress = activeWallet?.id === selectedWalletType ? activeAddress : null;
@@ -153,152 +171,29 @@ function PaymentPopupInner(props: AlgorandPaymentAdapterProps & { initialNetwork
         setSelectedAssetKey(nextAssets[0]?.key || '');
         setSelectedWalletType(getInitialWalletType(nextNetwork));
         setStatus('');
-        setIsSuccess(false);
     };
 
     const handleAssetChange = (value: string) => {
         setSelectedAssetKey(value);
         setDonationAcknowledged(false);
         setStatus('');
-        setIsSuccess(false);
     };
 
     const handleWalletChange = (value: string) => {
         setSelectedWalletType(value as AlgorandWalletType);
         setDonationAcknowledged(false);
         setStatus('');
-        setIsSuccess(false);
     };
 
-    const handleApproveClick = async () => {
-        if (paymentInFlight.current || unresolved.current || isSuccess) return;
-        setHasError(false);
-        if (isDonation && (!donationAcknowledged || !donationAmountIsValid || isSuccess)) {
-            setStatus('Enter a valid donation amount and acknowledge the donation terms to continue.');
-            return;
+    const approveAlgorandPayment = () => {
+        if (isProcessing || isSuccess) return;
+        setHasError(false); setStatus('');
+        if (isDonation && (!donationAcknowledged || !donationAmountIsValid)) {
+            setStatus('Enter a valid donation amount and acknowledge the donation terms to continue.'); return;
         }
-        if (!selectedAsset) {
-            setHasError(true);
-            setStatus('No supported Algorand assets are available.');
-            return;
-        }
-
-        if (!algosdk.isValidAddress(props.merchantWalletAddress)) {
-            setHasError(true);
-            setStatus('Merchant wallet address is invalid.');
-            return;
-        }
-
-        if (!selectedWallet) {
-            setHasError(true);
-            setStatus(`${selectedWalletLabel} is not available in this browser.`);
-            return;
-        }
-
-        setStatus('');
-        setIsSuccess(false);
-        setIsProcessing(true);
-        paymentInFlight.current = true;
-        let stage: 'connection' | 'preparing' | 'signing' | 'submitting' | 'confirming' = 'connection';
-
-        try {
-            const signingWallet = props.walletManager.getWallet(selectedWallet.walletKey);
-            if (!signingWallet) throw new Error('Selected wallet is not available.');
-            setStatus(`Restoring ${selectedWallet.metadata.name} connection...`);
-            try {
-                // Persisted account state alone does not initialize Pera's transport.
-                // Resume the live adapter before trusting its connected address.
-                await signingWallet.resumeSession();
-            } catch {
-                // A stale session requires fresh wallet approval, not a payment retry.
-            }
-            let payerAddress = signingWallet.activeAccount?.address || null;
-
-            if (!payerAddress) {
-                setStatus(`Connect ${selectedWallet.metadata.name} to continue to payment approval...`);
-                const accounts = await selectedWallet.connect();
-                payerAddress = accounts[0]?.address || null;
-
-                if (!payerAddress) {
-                    setStatus('No wallet account was selected. Connect a wallet to continue.');
-                    setIsProcessing(false);
-                    return;
-                }
-
-                rememberConnectedWallet(props, payerAddress, selectedNetwork, selectedWalletType);
-            }
-
-            if (!algosdk.isValidAddress(payerAddress)) {
-                setHasError(true);
-                setStatus('Connected wallet address is invalid.');
-                setIsProcessing(false);
-                return;
-            }
-            selectedWallet.setActive();
-
-            stage = 'preparing';
-            setStatus('Wallet connected. Preparing your payment...');
-
-            const algodClient = new algosdk.Algodv2(
-                networkConfig.algodToken,
-                networkConfig.algodServer,
-                networkConfig.algodPort
-            );
-            const suggestedParams = await algodClient.getTransactionParams().do();
-            if (suggestedParams.genesisID !== `${selectedNetwork}-v1.0`) throw new Error('Algorand node is on the wrong network.');
-            const amount = toAtomicUnits(selectedAsset.amount, selectedAsset.decimals);
-            const receipt = getReceipt(props, selectedAsset, donationAcknowledged);
-            const receiptNote = encodeReceiptNote(receipt);
-            const serializedReceipt = serializeReceipt(receipt);
-            const txn = createAlgorandTransferTransaction(props, suggestedParams, selectedAsset, payerAddress, amount, receiptNote);
-            const expectedId = txn.txID();
-            setStatus('Approve the payment in your wallet...');
-            stage = 'signing';
-            // The React hook's signer captures the active wallet from the render
-            // before connect(). The manager resolves the newly active wallet now.
-            const signedTransactions = await props.walletManager.signTransactions([txn], [0]);
-            const signedTransactionBytes = signedTransactions.filter(Boolean) as Uint8Array[];
-
-            if (!signedTransactionBytes.length) {
-                setHasError(true);
-                setStatus('The wallet did not sign the payment transaction.');
-                setIsProcessing(false);
-                return;
-            }
-            if (signedTransactionBytes.length !== 1 || algosdk.decodeSignedTransaction(signedTransactionBytes[0]).txn.txID() !== expectedId) {
-                throw new Error('Wallet signed a different transaction. No payment was submitted.');
-            }
-
-            setStatus(`Submitting to ${networkConfig.label}...`);
-            stage = 'submitting';
-
-            const response = await algodClient.sendRawTransaction(signedTransactionBytes).do();
-            const txId = response.txid;
-            if (txId !== expectedId) throw new Error('Submission returned an unexpected transaction ID.');
-
-            stage = 'confirming';
-            await algosdk.waitForConfirmation(algodClient, txId, 4);
-
-            setStatus(`${isDonation ? 'Donation' : 'Payment'} successful. TxID: ${txId}`);
-            setIsSuccess(true);
-            setIsProcessing(false);
-            rememberConnectedWallet(props, payerAddress, selectedNetwork, selectedWalletType, selectedAsset.key, true);
-            try {
-                props.onPaymentComplete?.(createAlgorandPaymentResult(txId, selectedNetwork, selectedAsset, serializedReceipt));
-            } catch {
-                setStatus(`Payment confirmed. Merchant notification failed. Keep transaction ${txId}.`);
-            }
-        } catch (error) {
-            unresolved.current = stage === 'submitting' || stage === 'confirming';
-            setHasError(stage !== 'connection');
-            setStatus(unresolved.current ? 'Submission or confirmation is unresolved. Check the wallet transaction before starting another payment.' : stage === 'connection'
-                ? 'Wallet connection was not completed. Please connect your wallet to continue.'
-                : getPaymentError(error));
-            setIsSuccess(false);
-        } finally {
-            paymentInFlight.current = false;
-            setIsProcessing(unresolved.current);
-        }
+        if (!selectedAsset) { setHasError(true); setStatus('No supported Algorand assets are available.'); return; }
+        return paymentService.startPayment({ recipient: props.merchantWalletAddress, network: selectedNetwork,
+            asset: { ...selectedAsset }, receipt: props.receipt, donation: isDonation, donationAcknowledged });
     };
 
     return props.children({
@@ -311,7 +206,7 @@ function PaymentPopupInner(props: AlgorandPaymentAdapterProps & { initialNetwork
         asset: selectedAsset, recipient: props.merchantWalletAddress, receipt: receiptPreview, isDonation,
         donationAmount, onAmountChange: value => { setDonationAmount(value); setDonationAcknowledged(false); }, amountIsValid: donationAmountIsValid,
         acknowledged: donationAcknowledged, onAcknowledgedChange: setDonationAcknowledged,
-        busy: isProcessing, success: isSuccess, error: hasError, status, onPay: handleApproveClick,
+        busy: isProcessing, success: isSuccess, error: hasError || paymentState.error, status: status || paymentState.status, onPay: approveAlgorandPayment,
         walletHint: connectedDisplayAddress ? 'Connected ' + selectedWalletLabel + ': ' + formatAddress(connectedDisplayAddress)
             : rememberedWallet ? 'Remembered ' + selectedWalletLabel + ': ' + formatAddress(rememberedWallet.address) : undefined
     });
@@ -396,24 +291,6 @@ function rememberConnectedWallet(
         lastSuccessfulPaymentAt: wasSuccessfulPayment ? timestamp : undefined,
         lastAssetKey
     });
-}
-
-function getPaymentError(error: unknown): string {
-    const message = error instanceof Error ? error.message : String(error);
-
-    if (message.includes('Cannot read properties') || message.includes('Network request failed')) {
-        return 'Payment failed. Could not reach the Algorand node.';
-    }
-
-    if (message.includes('overspend') || message.includes('balance')) {
-        return 'Payment failed. The connected wallet may not have enough balance or may not be opted in.';
-    }
-
-    if (message.includes('Receipt note')) {
-        return message;
-    }
-
-    return 'Payment failed or was cancelled.';
 }
 
 function formatAddress(address: string): string {

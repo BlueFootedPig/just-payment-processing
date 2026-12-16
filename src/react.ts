@@ -12,3 +12,5 @@ export { default as SolanaChainCheckout } from './chains/solana/SolanaChainCheck
 export { default as PolygonChainCheckout } from './chains/polygon/PolygonChainCheckout';
 export { default as EthereumChainCheckout } from './chains/ethereum/EthereumChainCheckout';
 export type { CheckoutBranding, CheckoutTheme } from './core/checkoutTheme';
+
+export { usePaymentLifecycle } from './Components/PaymentPopup/usePaymentLifecycle';

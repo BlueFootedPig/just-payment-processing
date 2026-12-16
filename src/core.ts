@@ -16,3 +16,14 @@ export { createAlgorandTransferTransaction } from './adapters/algorandPayment';
 export { buildSolanaTransferRequest, getSolanaReceiptMemo, isExpectedSolanaPayment, callSolanaRpc, createSolanaPaymentReference } from './adapters/solanaPayment';
 export { submitPolygonPayment, verifyPolygonPayment } from './adapters/polygonPayment';
 export { submitEthereumPayment, verifyEthereumPayment } from './adapters/ethereumPayment';
+
+export { PaymentLifecycle } from './core/payments/PaymentLifecycle';
+export type { PaymentState, PaymentPhase, PaymentClock } from './core/payments/PaymentLifecycle';
+export { AlgorandPaymentService } from './core/payments/AlgorandPaymentService';
+export type { AlgorandPaymentRequest, AlgorandPaymentDependencies, AlgorandWalletConnection, AlgorandNodeGateway } from './core/payments/AlgorandPaymentService';
+export { SolanaPaymentService } from './core/payments/SolanaPaymentService';
+export type { SolanaPaymentRequest, SolanaPaymentDependencies, SolanaNodeGateway } from './core/payments/SolanaPaymentService';
+export { EvmPaymentService } from './core/payments/EvmPaymentService';
+export type { EvmPaymentRequest, EvmPaymentDependencies } from './core/payments/EvmPaymentService';
+export type { AlgorandWalletPreferences } from './core/payments/AlgorandWalletPreferences';
+export type { CheckoutPaymentConfiguration, CheckoutAppearanceOptions, CheckoutWalletPreferenceOptions, CheckoutCompletionCallbacks } from './core/CheckoutConfiguration';

@@ -1,11 +1,11 @@
-import { AlgorandNetwork, PaymentResult, ResolvedPaymentAsset } from '../types/payment';
+import { AlgorandNetwork, AlgorandPaymentResult, ResolvedPaymentAsset } from '../types/payment';
 
 export function createAlgorandPaymentResult(
     txId: string,
     network: AlgorandNetwork,
     asset: ResolvedPaymentAsset,
     receipt: string
-): PaymentResult {
+): AlgorandPaymentResult {
     return {
         chain: 'algorand',
         transaction: {

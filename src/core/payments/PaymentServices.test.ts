@@ -1,0 +1,128 @@
+// @vitest-environment node
+import { describe, test, expect, vi } from 'vitest';
+import algosdk from 'algosdk';
+import { AlgorandPaymentService, AlgorandPaymentDependencies } from './AlgorandPaymentService';
+import { EvmPaymentService } from './EvmPaymentService';
+import { SolanaPaymentService } from './SolanaPaymentService';
+import { createPolygonStablecoinPayment } from '../../config/polygon';
+import { createSolanaStablecoinPayment } from '../../config/stablecoins';
+import { createPolygonPaymentResult } from '../../utils/evmPayment';
+
+const receiver = algosdk.generateAccount().addr.toString();
+const sender = algosdk.generateAccount();
+const asset = { key: 'test-algo', assetId: 0, symbol: 'ALGO', name: 'Algorand', amount: '1', decimals: 6 };
+const request = { recipient: receiver, network: 'testnet' as const, asset };
+function algorandDependencies(): AlgorandPaymentDependencies {
+    return { walletLabel: 'Test wallet', networkLabel: 'TestNet', wallet: {
+        restoreWalletConnection: vi.fn(async () => sender.addr.toString()),
+        connectWallet: vi.fn(async () => sender.addr.toString()), activateWallet: vi.fn(),
+        signTransactions: vi.fn(async (transactions: algosdk.Transaction[]) => transactions.map(transaction => transaction.signTxn(sender.sk)))
+    }, node: {
+        getSuggestedTransactionParameters: vi.fn(async () => ({ fee: 1000, minFee: 1000, flatFee: true,
+            firstValid: 100, lastValid: 200, genesisID: 'testnet-v1.0', genesisHash: new Uint8Array(32) })),
+        submitSignedTransactions: vi.fn(async bytes => algosdk.decodeSignedTransaction(bytes[0]).txn.txID()),
+        waitForConfirmation: vi.fn(async () => {})
+    } };
+}
+
+describe('payment services without React, DOM or funded wallets', () => {
+    test('Algorand signs/submits/confirms once and isolates observers/preferences from settlement', async () => {
+        const dependencies = algorandDependencies();
+        dependencies.recordWalletConnection = () => { throw new Error('Storage unavailable'); };
+        const service = new AlgorandPaymentService(dependencies);
+        service.subscribeToPaymentState(() => { throw new Error('Broken observer'); });
+        const first = service.startPayment(request);
+        await service.startPayment(request);
+        await first;
+        await service.startPayment(request);
+        expect(dependencies.node.submitSignedTransactions).toHaveBeenCalledOnce();
+        expect(service.getPaymentState()).toMatchObject({ phase: 'confirmed', busy: false, result: { chain: 'algorand' } });
+    });
+
+    test('Algorand snapshots amount/receipt before wallet connection resolves', async () => {
+        const dependencies = algorandDependencies();
+        let connect!: (address: string) => void;
+        dependencies.wallet.restoreWalletConnection = () => new Promise(resolve => { connect = resolve; });
+        const service = new AlgorandPaymentService(dependencies);
+        const input = { ...request, asset: { ...asset }, receipt: { invoiceNumber: 'ORIGINAL' } };
+        const execution = service.startPayment(input);
+        input.asset.amount = '99'; input.receipt.invoiceNumber = 'CHANGED';
+        connect(sender.addr.toString()); await execution;
+        expect(service.getPaymentState().result).toMatchObject({ asset: { amount: '1' }, receipt: expect.stringContaining('ORIGINAL') });
+    });
+
+    test('Algorand does not submit a mutated signature or wrong-network transaction', async () => {
+        const dependencies = algorandDependencies();
+        dependencies.wallet.signTransactions = async transactions => {
+            Object.defineProperty(transactions[0], 'note', { value: new TextEncoder().encode('tampered') });
+            return [transactions[0].signTxn(sender.sk)];
+        };
+        const service = new AlgorandPaymentService(dependencies);
+        await service.startPayment(request);
+        expect(dependencies.node.submitSignedTransactions).not.toHaveBeenCalled();
+        expect(service.getPaymentState().phase).toBe('rejected');
+        const wrongNode = algorandDependencies();
+        const parameters = await wrongNode.node.getSuggestedTransactionParameters();
+        wrongNode.node.getSuggestedTransactionParameters = async () => ({ ...parameters, genesisID: 'mainnet-v1.0' });
+        await new AlgorandPaymentService(wrongNode).startPayment(request);
+        expect(wrongNode.wallet.signTransactions).not.toHaveBeenCalled();
+    });
+
+    test('an interrupted Algorand submission remains locked', async () => {
+        const dependencies = algorandDependencies();
+        dependencies.node.submitSignedTransactions = vi.fn(async () => { throw new Error('Interrupted response'); });
+        const service = new AlgorandPaymentService(dependencies);
+        await service.startPayment(request); await service.startPayment(request);
+        expect(service.getPaymentState()).toMatchObject({ phase: 'unresolved', busy: true, terminal: true });
+        expect(dependencies.node.submitSignedTransactions).toHaveBeenCalledOnce();
+    });
+
+    test('EVM retries only finality verification using an injected clock', async () => {
+        const token = createPolygonStablecoinPayment('USDC', '1', 'amoy');
+        const pending = { asset: token, hash: '0x' + 'a'.repeat(64), from: '0x' + '2'.repeat(40),
+            recipient: '0x' + '1'.repeat(40), network: 'amoy' as const, chainId: 80002, rpcUrl: 'https://rpc.test', data: '0x', receipt: 'invoice' };
+        const submit = vi.fn(async () => pending);
+        const verify = vi.fn().mockRejectedValueOnce(new Error('RPC unavailable')).mockResolvedValue(0);
+        const wait = vi.fn(async () => {});
+        const service = new EvmPaymentService({ submitTokenTransfer: submit, verifyFinalizedTransfer: verify,
+            clock: { now: () => 0, wait }, networkLabel: 'Amoy',
+            createPaymentResult: (payment, index) => createPolygonPaymentResult(payment.hash, 'amoy', token, payment.receipt, index) });
+        await service.startPayment({ asset: token, receipt: 'invoice' });
+        expect(submit).toHaveBeenCalledOnce(); expect(verify).toHaveBeenCalledTimes(2);
+        expect(wait).toHaveBeenCalledWith(4000);
+        expect(service.getPaymentState().phase).toBe('confirmed');
+    });
+
+    test('Solana owns transfer request, finality polling and timeout without a browser', async () => {
+        const token = createSolanaStablecoinPayment('USDC', '1', 'devnet');
+        const reference = 'reference';
+        const open = vi.fn();
+        const transaction = { slot: 1, meta: { err: null, preTokenBalances: [], postTokenBalances: [
+            { accountIndex: 0, mint: token.mint, owner: '11111111111111111111111111111111', uiTokenAmount: { amount: '1000000', decimals: 6 } }
+        ] }, transaction: { message: { accountKeys: [reference], instructions: [{ program: 'spl-memo', parsed: 'invoice' }] } } };
+        const service = new SolanaPaymentService({ createPaymentReference: () => reference, openWalletTransferRequest: open,
+            node: { findFinalizedSignatures: async () => [{ signature: 'signature', err: null }], getFinalizedTransaction: async () => transaction },
+            clock: { now: () => 0, wait: async () => {} } });
+        await service.startPayment({ recipient: '11111111111111111111111111111111', network: 'devnet', asset: token, receipt: 'invoice' });
+        expect(open).toHaveBeenCalledOnce();
+        expect(open.mock.calls[0][0]).toContain('solana:11111111111111111111111111111111');
+        expect(service.getPaymentState()).toMatchObject({ phase: 'confirmed', result: { transaction: { id: 'signature' } } });
+        let time = 0;
+        const timeout = new SolanaPaymentService({ createPaymentReference: () => reference, openWalletTransferRequest: open,
+            node: { findFinalizedSignatures: async () => [], getFinalizedTransaction: async () => null },
+            clock: { now: () => time, wait: async () => { time = 16 * 60 * 1000; } } });
+        await timeout.startPayment({ recipient: '11111111111111111111111111111111', network: 'devnet', asset: token });
+        expect(timeout.getPaymentState()).toMatchObject({ phase: 'unresolved', busy: true, terminal: true });
+    });
+
+    test('disposal during connection prevents signing or sending', async () => {
+        const dependencies = algorandDependencies();
+        let finish!: (address: string) => void;
+        dependencies.wallet.restoreWalletConnection = () => new Promise(resolve => { finish = resolve; });
+        const service = new AlgorandPaymentService(dependencies);
+        const execution = service.startPayment(request);
+        service.dispose(); finish(sender.addr.toString()); await execution;
+        expect(dependencies.wallet.signTransactions).not.toHaveBeenCalled();
+        expect(dependencies.node.submitSignedTransactions).not.toHaveBeenCalled();
+    });
+});

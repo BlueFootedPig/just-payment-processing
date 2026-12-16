@@ -1,8 +1,9 @@
 import type { InitOptions } from './JustPaymentClient';
 import type { PaymentChain } from '../types/payment';
 
-export interface PaymentWalletOption { id: string; label: string }
-export interface PaymentAssetOption extends PaymentWalletOption {
+export interface PaymentOption { id: string; label: string }
+export interface PaymentWalletOption extends PaymentOption { }
+export interface PaymentAssetOption extends PaymentOption {
     symbol: string;
     amount: string | number;
 }

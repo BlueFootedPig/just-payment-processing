@@ -312,3 +312,15 @@ Current wallet dependency notes:
 - Do not keep old wallet adapters merely because they compile; stale wallet dependencies can carry security advisories and bundle-size cost.
 - Enabling more wallet adapters increases the built library size. If package size becomes a product problem, prefer lazy-loading wallet adapters over reducing necessary payer wallet options.
 
+
+### Payment service boundary
+
+Keep submission/confirmation orchestration in framework-neutral
+`core/payments` services. React adapters may bind wallet contexts and
+observe state, but must not implement RPC polling or payment execution loops.
+Inject wallet, node, clock, navigation and preference ports; provide defaults
+in infrastructure/composition modules. Split payment data, appearance,
+preferences and callbacks into focused contracts while retaining InitOptions
+compatibility. Do not make UI subscriber errors or browser storage failures
+change confirmed settlement. Preserve domain vocabulary and irreversible
+submission boundaries when refactoring.
