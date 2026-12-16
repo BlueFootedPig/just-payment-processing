@@ -17,6 +17,7 @@ declare module './core/JustPaymentClient' {
 function createClientPaymentRegistry(chainId: 'polygon' | 'solana', adapterLabel: string) {
     const chain: PaymentChainDefinition<TestClientPaymentConfiguration> = {
         chainId, displayName: adapterLabel,
+        createPaymentLifecycle: () => { throw new Error('Route-only test double'); },
         getConfiguredPaymentRoutes(checkout): PaymentRoute[] {
             const configuration = checkout.clientPaymentConfigurationForTest;
             return configuration ? [{ id: `${chainId}:test`, chain: chainId, chainLabel: adapterLabel,

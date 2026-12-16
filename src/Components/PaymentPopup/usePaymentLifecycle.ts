@@ -1,12 +1,12 @@
 import * as React from 'react';
-import type { PaymentLifecycle } from '../../core/payments/PaymentLifecycle';
+import type { PaymentLifecycleContract } from '../../core/payments/PaymentLifecycle';
 
 /** React observes the application service; it does not submit or poll payments. */
-export function usePaymentLifecycle<TRequest, TResult>(service: PaymentLifecycle<TRequest, TResult>, onComplete?: (result: TResult) => void) {
+export function usePaymentLifecycle<TRequest, TResult>(service: PaymentLifecycleContract<TRequest, TResult>, onComplete?: (result: TResult) => void) {
     const state = React.useSyncExternalStore(service.subscribeToPaymentState, service.getPaymentState, service.getPaymentState);
     const mounted = React.useRef(false);
     const activeService = React.useRef(service);
-    const notifiedService = React.useRef<PaymentLifecycle<TRequest, TResult>>();
+    const notifiedService = React.useRef<PaymentLifecycleContract<TRequest, TResult>>();
     const [notificationError, setNotificationError] = React.useState('');
     React.useEffect(() => {
         mounted.current = true;

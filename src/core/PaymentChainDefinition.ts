@@ -1,5 +1,6 @@
 import type { InitOptions } from './JustPaymentClient';
-import type { PaymentChain } from '../types/payment';
+import type { PaymentLifecycleContract } from './payments/PaymentLifecycle';
+import type { PaymentResult, PaymentChain } from '../types/payment';
 
 export interface PaymentOption { id: string; label: string }
 export interface PaymentWalletOption extends PaymentOption { }
@@ -23,7 +24,9 @@ export interface PaymentRoute {
 export interface PaymentSelection { route: string; wallet: string; asset: string }
 
 /** Blockchain boundary. Implementations own network, wallet and asset rules, not checkout UI. */
-export interface PaymentChainDefinition<TConfiguration = unknown> {
+export interface PaymentChainDefinition<TConfiguration = unknown, TRequest = never, TRuntime = never> {
+    /** Protocol wiring stays inside the chain. Runtime options are chain-specific. */
+    createPaymentLifecycle(configuration: TConfiguration, runtime: TRuntime): PaymentLifecycleContract<TRequest, PaymentResult>;
     readonly chainId: PaymentChain;
     readonly displayName: string;
     createTestCheckoutConfiguration?(receiverAddress: string): InitOptions;

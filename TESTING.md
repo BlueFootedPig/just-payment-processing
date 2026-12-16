@@ -56,3 +56,11 @@ identity checks, node/network mismatch, uncertain submission locking, finality
 lookup retries, Solana finalized matching/timeout, disposal during connection,
 and observer/preference failures. React tests verify StrictMode reattachment,
 service replacement/disposal, and exactly-once completion notifications.
+
+Chain lifecycles are created through `createPaymentLifecycle`, with fixed
+protocol wiring owned by the concrete chain. Tests use protected overrides or
+mocked external adapters; production consumers do not supply clocks or protocol
+functions. Decorator tests cover interface substitution/stacking, sequenced
+safe-input/state/output fixtures, synchronous and asynchronous sink failures,
+unchanged exception propagation, disposal and duplicate-submission protection.
+Recorded fixtures are exercised against an in-memory payment implementation only.

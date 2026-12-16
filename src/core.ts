@@ -18,12 +18,17 @@ export { submitPolygonPayment, verifyPolygonPayment } from './adapters/polygonPa
 export { submitEthereumPayment, verifyEthereumPayment } from './adapters/ethereumPayment';
 
 export { PaymentLifecycle } from './core/payments/PaymentLifecycle';
-export type { PaymentState, PaymentPhase, PaymentClock } from './core/payments/PaymentLifecycle';
-export { AlgorandPaymentService } from './core/payments/AlgorandPaymentService';
-export type { AlgorandPaymentRequest, AlgorandPaymentDependencies, AlgorandWalletConnection, AlgorandNodeGateway } from './core/payments/AlgorandPaymentService';
-export { SolanaPaymentService } from './core/payments/SolanaPaymentService';
-export type { SolanaPaymentRequest, SolanaPaymentDependencies, SolanaNodeGateway } from './core/payments/SolanaPaymentService';
-export { EvmPaymentService } from './core/payments/EvmPaymentService';
-export type { EvmPaymentRequest, EvmPaymentDependencies } from './core/payments/EvmPaymentService';
+export type { PaymentState, PaymentPhase, PaymentLifecycleContract } from './core/payments/PaymentLifecycle';
+export { AlgorandPaymentService } from './chains/algorand/AlgorandPaymentService';
+export type { AlgorandPaymentRequest, AlgorandPaymentRuntime, AlgorandWalletConnection } from './chains/algorand/AlgorandPaymentService';
+export { SolanaPaymentService } from './chains/solana/SolanaPaymentService';
+export type { SolanaPaymentRequest, SolanaPaymentRuntime } from './chains/solana/SolanaPaymentService';
+
+export type { EvmPaymentRequest } from './chains/evm/EvmPaymentService';
 export type { AlgorandWalletPreferences } from './core/payments/AlgorandWalletPreferences';
 export type { CheckoutPaymentConfiguration, CheckoutAppearanceOptions, CheckoutWalletPreferenceOptions, CheckoutCompletionCallbacks } from './core/CheckoutConfiguration';
+
+export { PolygonPaymentService } from './chains/polygon/PolygonPaymentService';
+export { EthereumPaymentService } from './chains/ethereum/EthereumPaymentService';
+export { PaymentTraceDecorator } from './core/payments/PaymentTraceDecorator';
+export type { PaymentTraceEvent, PaymentTraceSink, PaymentTraceContext } from './core/payments/PaymentTraceDecorator';

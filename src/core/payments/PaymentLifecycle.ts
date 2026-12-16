@@ -12,8 +12,16 @@ export interface PaymentState<TResult> {
 }
 export interface PaymentClock { now(): number; wait(milliseconds: number): Promise<void> }
 
+/** Public payment boundary shared by chain implementations and optional decorators. */
+export interface PaymentLifecycleContract<TRequest, TResult> {
+    getPaymentState(): PaymentState<TResult>;
+    subscribeToPaymentState(observer: () => void): () => void;
+    startPayment(request: TRequest): Promise<void>;
+    dispose(): void;
+}
+
 /** One payment attempt at a time. Observers never own execution or authorization. */
-export abstract class PaymentLifecycle<TRequest, TResult> {
+export abstract class PaymentLifecycle<TRequest, TResult> implements PaymentLifecycleContract<TRequest, TResult> {
     private state: PaymentState<TResult> = Object.freeze({ phase: 'idle', busy: false, success: false, error: false, status: '', terminal: false });
     private readonly observers = new Set<() => void>();
     private disposed = false;

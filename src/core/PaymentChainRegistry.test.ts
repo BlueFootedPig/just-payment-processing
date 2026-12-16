@@ -65,6 +65,7 @@ test('rejects routes that collide or claim a different blockchain', () => {
         label: 'Polygon Amoy', recipient: '', wallets: [{ id: 'rabby', label: 'Rabby' }],
         assets: [{ id: 'USDC', label: 'USDC', symbol: 'USDC', amount: '1' }] };
     const definition: PaymentChainDefinition = { chainId: 'polygon', displayName: 'Custom Polygon',
+        createPaymentLifecycle: () => { throw new Error('Route-only test double'); },
         getConfiguredPaymentRoutes: () => [route], createPaymentConfiguration: () => ({}),
         captureChainConfiguration: () => ({}), getPreferredPaymentSelection: () => undefined };
     const registry = new PaymentChainRegistry().registerPaymentChain(definition);

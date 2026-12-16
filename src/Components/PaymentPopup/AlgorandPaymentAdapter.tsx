@@ -1,5 +1,5 @@
-import { AlgorandPaymentService } from '../../core/payments/AlgorandPaymentService';
-import { createAlgorandNodeGateway } from '../../adapters/algorandNodeGateway';
+import { AlgorandWalletPreferenceDecorator } from '../../chains/algorand/AlgorandWalletPreferenceDecorator';
+import { AlgorandPaymentChain } from '../../chains/algorand/AlgorandPaymentChain';
 import { usePaymentLifecycle } from './usePaymentLifecycle';
 import * as React from 'react';
 import './PaymentPopup.css';
@@ -12,7 +12,7 @@ import { PaymentFormProps } from './PaymentForm';
 import type { InitOptions } from '../../core/JustPaymentClient';
 import { resolvePaymentAssets, toAtomicUnits } from '../../utils/paymentAssets';
 import { createDefaultReceipt } from '../../utils/receipt';
-import { getPreferredAlgorandNetwork, getRememberedAlgorandWallet, rememberWallet } from '../../utils/walletMemory';
+import { getPreferredAlgorandNetwork, getRememberedAlgorandWallet } from '../../utils/walletMemory';
 import { createDonationReceipt } from '../../utils/donation';
 
 type AlgorandCheckoutOptions = Pick<InitOptions, 'merchantWalletAddress' | 'assets' | 'network' | 'receipt' | 'rememberWallet' | 'mode' | 'donationDefaultAmount' | 'onPaymentComplete'> & { isOpen: boolean };
@@ -93,10 +93,10 @@ function AlgorandCheckoutController(props: AlgorandPaymentAdapterProps & { initi
     currentCheckout.current = props;
     const [paymentService] = React.useState(() => {
         const getSelectedWallet = () => availableWallets.current.find(candidate => candidate.id === props.walletType);
-        return new AlgorandPaymentService({
+        const service = new AlgorandPaymentChain().createPaymentLifecycle({
+            merchantWalletAddress: props.merchantWalletAddress, network: props.initialNetwork, assets: props.assets || []
+        }, {
             walletLabel: WALLET_OPTIONS.find(wallet => wallet.id === props.walletType)?.label || props.walletType,
-            networkLabel: getAlgorandConfig(props.initialNetwork).label,
-            node: createAlgorandNodeGateway(getAlgorandConfig(props.initialNetwork)),
             wallet: {
                 restoreWalletConnection: async () => {
                     const wallet = getSelectedWallet();
@@ -108,9 +108,10 @@ function AlgorandCheckoutController(props: AlgorandPaymentAdapterProps & { initi
                 connectWallet: async () => (await getSelectedWallet()?.connect())?.[0]?.address || null,
                 activateWallet: () => getSelectedWallet()?.setActive(),
                 signTransactions: transactions => props.walletManager.signTransactions(transactions, [0])
-            },
-            recordWalletConnection: (address, assetKey, confirmed) => rememberConnectedWallet(currentCheckout.current, address, props.initialNetwork, props.walletType, assetKey, confirmed)
+            }
         });
+        return new AlgorandWalletPreferenceDecorator(service, props.initialNetwork, props.walletType,
+            () => currentCheckout.current.rememberWallet !== false);
     });
     const paymentState = usePaymentLifecycle(paymentService, props.onPaymentComplete);
     const isProcessing = paymentState.busy;
@@ -192,8 +193,7 @@ function AlgorandCheckoutController(props: AlgorandPaymentAdapterProps & { initi
             setStatus('Enter a valid donation amount and acknowledge the donation terms to continue.'); return;
         }
         if (!selectedAsset) { setHasError(true); setStatus('No supported Algorand assets are available.'); return; }
-        return paymentService.startPayment({ recipient: props.merchantWalletAddress, network: selectedNetwork,
-            asset: { ...selectedAsset }, receipt: props.receipt, donation: isDonation, donationAcknowledged });
+        return paymentService.startPayment({ asset: { ...selectedAsset }, receipt: props.receipt, donation: isDonation, donationAcknowledged });
     };
 
     return props.children({
@@ -265,31 +265,6 @@ function getOrderedWalletOptions(network: AlgorandNetwork): WalletOption[] {
         const rightRemembered = getRememberedAlgorandWallet(network, rightWallet.id) ? 0 : 1;
 
         return leftRemembered - rightRemembered;
-    });
-}
-
-function rememberConnectedWallet(
-    props: AlgorandCheckoutOptions,
-    address: string,
-    network: AlgorandNetwork,
-    walletType: AlgorandWalletType,
-    lastAssetKey?: string,
-    wasSuccessfulPayment?: boolean
-) {
-    if (props.rememberWallet === false) {
-        return;
-    }
-
-    const timestamp = new Date().toISOString();
-
-    rememberWallet({
-        chain: 'algorand',
-        network,
-        walletType,
-        address,
-        lastConnectedAt: timestamp,
-        lastSuccessfulPaymentAt: wasSuccessfulPayment ? timestamp : undefined,
-        lastAssetKey
     });
 }
 

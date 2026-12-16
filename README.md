@@ -824,28 +824,46 @@ to this repository.
 
 ## Use the payment lifecycle with your own UI
 
-The `/core` entry exports `AlgorandPaymentService`,
-`SolanaPaymentService` and `EvmPaymentService`. Supply their typed
-wallet/node/clock dependencies, subscribe to state, then start the payment:
+Create the lifecycle through its chain module. Protocol rules, default nodes,
+timers, finality verification and result construction are already wired:
 
 ```ts
-const service = new AlgorandPaymentService({
-  wallet: yourWalletConnection, node: yourAlgorandNodeGateway,
-  walletLabel: 'Your wallet', networkLabel: 'Algorand TestNet'
-});
+import { PolygonPaymentChain, createPolygonStablecoinPayment } from 'just-payment-processing/core';
+
+const chain = new PolygonPaymentChain();
+const asset = createPolygonStablecoinPayment('USDC', '1.00', 'amoy');
+const service = chain.createPaymentLifecycle({
+  merchantWalletAddress: recipient, network: 'amoy', assets: [asset]
+}); // MetaMask by default; pass 'coinbase' or 'rabby' as the second argument.
 const unsubscribe = service.subscribeToPaymentState(() => {
   renderPaymentState(service.getPaymentState());
 });
-await service.startPayment({ recipient, network: 'testnet', asset, receipt });
-// At the end of the UI/application lifetime:
+await service.startPayment({ asset, receipt: 'Test invoice' });
 unsubscribe();
 service.dispose();
 ```
 
-These names represent dependencies/data supplied by your application. Services
-run independently of React. The optional React entry provides
-`usePaymentLifecycle(service, onPaymentComplete)` and shared form/frame
-components. Appearance and merchant callbacks stay outside the services.
+Recipient/network belong to the lifecycle configuration, not individual payment
+requests. Optional RPC URLs and live wallet providers remain configurable.
+Algorand's factory accepts its configuration plus `{ wallet: yourWalletConnection }`;
+Solana's factory supplies default reference generation, RPC and wallet navigation.
+Services run independently of React. The React entry supplies
+`usePaymentLifecycle(service, onPaymentComplete)` and shared form/frame components.
+Appearance and merchant callbacks remain outside protocol execution.
+
+Optional `PaymentTraceDecorator` wraps an existing service using the same
+`PaymentLifecycleContract`. It records safe asset inputs, lifecycle transitions
+and transaction references to a host-supplied sink; it excludes receipt contents,
+credentials, raw wallet payloads and raw exception messages. Trace sink failures
+cannot change settlement. Events can seed isolated mock-based unit tests; they
+must never be automatically replayed against a real chain. Public transaction
+information still needs appropriate access and retention controls.
+
 Disposing stops monitoring, not the blockchain transaction. A timed-out or
 ambiguous submission must be reconciled before another payment is attempted.
-See [the design guide](docs/ARCHITECTURE.md) for the ports and lifecycle rules.
+See [the design guide](docs/ARCHITECTURE.md) for chain extension and decorator rules.
+
+Migration from the earlier headless API: use `chain.createPaymentLifecycle`
+instead of supplying node/clock/protocol function bags. `EvmPaymentService` is
+now an internal abstract base; Polygon and Ethereum expose concrete services.
+The merchant checkout setup API remains unchanged.

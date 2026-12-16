@@ -315,12 +315,23 @@ Current wallet dependency notes:
 
 ### Payment service boundary
 
-Keep submission/confirmation orchestration in framework-neutral
-`core/payments` services. React adapters may bind wallet contexts and
-observe state, but must not implement RPC polling or payment execution loops.
-Inject wallet, node, clock, navigation and preference ports; provide defaults
-in infrastructure/composition modules. Split payment data, appearance,
-preferences and callbacks into focused contracts while retaining InitOptions
-compatibility. Do not make UI subscriber errors or browser storage failures
-change confirmed settlement. Preserve domain vocabulary and irreversible
-submission boundaries when refactoring.
+Keep submission/confirmation orchestration inside each framework-neutral
+chain module under `src/chains/<chain>`. Every chain implements
+`createPaymentLifecycle`; concrete chain services own fixed protocol behavior.
+Share established protocol behavior through inheritance (for example EVM), not
+injected submission/verification/result-building function bags. Inject only
+meaningful runtime integrations such as a live wallet or host navigation;
+provide network/RPC defaults and keep timers/reference generation internal.
+Test subclasses may override protected external operations without expanding
+the public configuration surface.
+
+React binds wallet contexts, displays inputs and observes the payment interface.
+Cross-cutting logging, observers and message-bus publishing use decorators:
+implement `PaymentLifecycleContract`, accept an inner object of that same
+interface, and delegate. The default payment must need no decorators. Keep
+telemetry allowlisted and opt-in: no receipts, raw signing payloads, credentials
+or raw exception text. Isolate throwing/rejected sinks from settlement and never
+replay recorded inputs against a live chain. Preserve ambiguous-payment locks,
+snapshot behavior, typed results and merchant API compatibility. The older
+headless service constructors that required node/clock/function bags are replaced
+by chain factories; update examples rather than restoring those dependency bags.

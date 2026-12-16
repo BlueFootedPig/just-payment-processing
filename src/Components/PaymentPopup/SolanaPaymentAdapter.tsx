@@ -1,7 +1,4 @@
-import { SolanaPaymentService } from '../../core/payments/SolanaPaymentService';
-import { createSolanaNodeGateway } from '../../adapters/solanaNodeGateway';
-import { createSolanaPaymentReference } from '../../adapters/solanaPayment';
-import { systemPaymentClock } from '../../adapters/paymentClock';
+import { SolanaPaymentChain } from '../../chains/solana/SolanaPaymentChain';
 import { usePaymentLifecycle } from './usePaymentLifecycle';
 import * as React from 'react';
 import { PaymentFormProps } from './PaymentForm';
@@ -29,8 +26,8 @@ interface SolanaPaymentAdapterProps {
 }
 
 const SOLANA_NETWORK: SolanaNetwork = 'mainnet-beta';
-const MAINNET_RPC = 'https://api.mainnet-beta.solana.com';
-const DEVNET_RPC = 'https://api.devnet.solana.com';
+
+
 export default function SolanaPaymentAdapter(props: SolanaPaymentAdapterProps) {
     const network = props.network || SOLANA_NETWORK;
     const isDonation = props.mode === 'donation';
@@ -39,11 +36,9 @@ export default function SolanaPaymentAdapter(props: SolanaPaymentAdapterProps) {
         .filter((asset): asset is SolanaPaymentAsset => asset !== null), [props.assets, network]);
     const assetDefaultsKey = JSON.stringify(assets);
     const [selectedMint, setSelectedMint] = React.useState(assets[0]?.mint || '');
-    const paymentService = React.useMemo(() => new SolanaPaymentService({
-        node: createSolanaNodeGateway(props.rpcUrl || (network === 'devnet' ? DEVNET_RPC : MAINNET_RPC)),
-        clock: systemPaymentClock, createPaymentReference: createSolanaPaymentReference,
-        openWalletTransferRequest: uri => { window.location.href = uri; }
-    }), [network, props.rpcUrl]);
+    const paymentService = React.useMemo(() => new SolanaPaymentChain().createPaymentLifecycle({
+        merchantWalletAddress: props.merchantWalletAddress, network, rpcUrl: props.rpcUrl, assets: props.assets
+    }), [network, props.rpcUrl, props.merchantWalletAddress]);
     const paymentState = usePaymentLifecycle(paymentService, props.onPaymentComplete);
     const reference = paymentService.paymentReference;
     const isWaiting = paymentState.busy;
@@ -94,8 +89,7 @@ export default function SolanaPaymentAdapter(props: SolanaPaymentAdapterProps) {
             return;
         }
         setHasError(false); setStatus('');
-        void paymentService.startPayment({ recipient: props.merchantWalletAddress, network,
-            asset: { ...selectedAsset }, receipt: receiptForPayment, donation: isDonation, donationAcknowledged });
+        void paymentService.startPayment({ asset: { ...selectedAsset }, receipt: receiptForPayment, donation: isDonation, donationAcknowledged });
     };
 
     const handleAssetChange = (value: string) => {

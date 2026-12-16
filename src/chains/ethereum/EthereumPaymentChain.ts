@@ -1,3 +1,5 @@
+import { EthereumPaymentService } from './EthereumPaymentService';
+import type { EvmWalletType } from '../../types/payment';
 import type { InitOptions } from '../../core/JustPaymentClient';
 import type { EthereumCheckoutConfig, EthereumPaymentAsset } from '../../types/payment';
 import { resolveEthereumAssets } from '../../utils/ethereumPayment';
@@ -6,6 +8,9 @@ import { createEthereumStablecoinPayment } from '../../config/ethereum';
 import { isEvmAddress } from '../../utils/evmPayment';
 
 export class EthereumPaymentChain extends EvmPaymentChain<EthereumPaymentAsset, EthereumCheckoutConfig> {
+    createPaymentLifecycle(configuration: EthereumCheckoutConfig, wallet: EvmWalletType = 'metamask') {
+        return new EthereumPaymentService(configuration, wallet);
+    }
     readonly chainId = 'ethereum' as const;
     readonly displayName = 'Ethereum';
 

@@ -1,7 +1,7 @@
 # Just Payment architecture and conventions
 
 Just Payment is the product name; `just-payment-processing` remains the package
-and repository name. It is a browser checkout module for independent merchants,
+and repository name. It is a browser checkout module for merchants of any size,
 not a custodial wallet or a required hosted payment service. Algorand, Solana,
 Polygon and Ethereum can be configured together in a single checkout.
 
@@ -27,7 +27,7 @@ Polygon and Ethereum can be configured together in a single checkout.
 contract. Each implementation owns routes, compatible wallets/assets, payment
 configuration, snapshots, preferences and explorer URLs. Shared EVM behavior is
 encapsulated in `EvmPaymentChain`; framework-neutral payment services own signing and finality monitoring,
-using injected chain infrastructure adapters. A common interface must not discard native payment semantics.
+with chain-owned protocol wiring and runtime wallet/RPC configuration. A common interface must not discard native payment semantics.
 
 `createPaymentChainCheckoutRegistry` is the built-in composition point. Each
 `registerPaymentChain(definition, adapter)` joins the domain implementation to
@@ -49,14 +49,15 @@ client or reloading the page ends frontend monitoring.
 - Types, interfaces and classes use PascalCase; methods and functions use
   camelCase. Keep names descriptive: `registerPaymentChain`,
   `getConfiguredPaymentRoutes`, `createPaymentConfiguration`,
-  `captureChainConfiguration`, `getTransactionExplorerUrl`.
+  `captureChainConfiguration`, `createPaymentLifecycle`, `getTransactionExplorerUrl`.
 - Avoid vague public operations such as `register`, `process` or `handle` when
   the domain operation can be named. Use established blockchain vocabulary:
   Algorand ASA/signed transaction, Solana mint/transfer request, EVM token
   contract/transfer, transaction receipt and finality.
-- Use one class per file, focused modules, injected dependencies and the
-  smallest useful interfaces. Keep UI, configuration, signing/submission,
-  confirmation, and client lifecycle responsibilities separate.
+- Group protocol behavior into coherent chain modules. Use concrete implementations
+  and inheritance for fixed protocol behavior. Inject only meaningful runtime
+  integrations; do not expose internal functions merely to make them replaceable.
+  Keep React presentation separate from the chain's payment lifecycle.
 - Add a new chain's implementation and registration rather than introducing
   conditionals throughout checkout. Preserve typed results and compatibility
   with existing merchants. Add defaults deliberately; never silently substitute
@@ -92,14 +93,15 @@ just-payment-processing Pages project with GitHub repository secrets.
 
 ## Payment lifecycle independent of UI
 
-Application services in `src/core/payments` own each attempt:
+Application services live with their owning blockchain in `src/chains/<chain>`:
 
 - `AlgorandPaymentService` restores/connects a wallet, prepares/signs a native
   transaction, checks its identity, submits it and waits for confirmation.
 - `SolanaPaymentService` opens a Solana Pay transfer request and monitors
   finalized signatures, checking reference, memo, mint and recipient balance delta.
-- `EvmPaymentService` submits a token transfer and polls its finalized receipt.
-  Lookup retries never submit the transfer again.
+- Concrete `PolygonPaymentService` and `EthereumPaymentService` own submission
+  and result construction. Their internal abstract `EvmPaymentService` shares
+  finality polling through inheritance. Lookup retries never resend.
 
 `PaymentLifecycle` supplies `startPayment`, `getPaymentState`,
 `subscribeToPaymentState` and `dispose`. State uses payment phases and
@@ -109,12 +111,36 @@ locked; a rejected pre-submission attempt may be retried. Subscribers and wallet
 preference persistence cannot change settlement. Disposal stops follow-up work
 and notifications; it cannot reverse an already submitted transaction.
 
-Dependencies are injected: `AlgorandWalletConnection`,
-`AlgorandNodeGateway`, `SolanaNodeGateway`,
-`EvmPaymentDependencies` and `PaymentClock`. Browser navigation, node SDK
-construction and system timers live in infrastructure adapters. Algorand chain
-preferences use `AlgorandWalletPreferences`; the React composition root
-injects browser storage while headless callers can supply their own preferences.
+Each `PaymentChainDefinition` implements `createPaymentLifecycle`, alongside
+its configuration/route methods. The chain creates a ready-to-use lifecycle;
+React does not assemble submission, verification or result-building callbacks.
+Recipient/network configuration is captured when the lifecycle is created and
+cannot be changed by a payment request. Runtime wallet providers and public RPC
+endpoints remain configurable, with built-in defaults wherever possible.
+Algorand needs a live `AlgorandWalletConnection`; Solana optionally accepts a
+host navigation bridge. System timers, reference generation, default nodes and
+protocol rules are chain-owned implementation details, not public dependency bags.
+Protected methods/members permit test subclasses without adding production DI.
+Algorand preferences use an optional browser preference decorator and a
+configuration-time `AlgorandWalletPreferences` reader; storage never determines settlement.
+
+### Optional decorators
+
+`PaymentLifecycleContract` defines `startPayment`, `getPaymentState`,
+`subscribeToPaymentState` and `dispose`. Both a chain service and any decorator
+implement this same interface. A decorator accepts an inner lifecycle and delegates
+to it, so logging, observers or a future message-bus publisher can be layered
+outside the chain without protocol hooks or a middleware framework.
+
+`PaymentTraceDecorator` is opt-in. It records sequenced operation boundaries,
+chain/network/recipient, selected asset ID/symbol/amount/decimals, payment phase,
+lock/error/success flags and the transaction ID. This allowlist excludes receipts,
+raw result objects, credentials, signing payloads and exception text. The events
+contain public transaction information; hosts control retention and access and
+should use synthetic data for shareable fixtures. Synchronous failures and
+rejected promises from a trace sink cannot affect payment execution. Decorators
+never retry or resubmit a payment. Recorded inputs can seed mock-only unit tests;
+they are not a production replay mechanism. No logger or bus is required by default.
 
 React uses `usePaymentLifecycle` to observe state and notify the merchant.
 Its components own selection/input presentation and inline validation, not
@@ -131,7 +157,19 @@ without UI branding or merchant callbacks. Domain names include
 `PaymentSelection`, `PaymentSelectionField` and
 `PaymentSelectionNotices`; UI controllers use chain-specific names.
 
-Node-environment tests exercise these services with injected wallets, RPCs and
-clocks, without React, a DOM, funded accounts or network requests. Existing
+Node-environment tests exercise these services with test subclasses and mocked
+external boundaries, without React, a DOM, funded accounts or network requests. Existing
 checkout integration tests continue to verify callback delivery, frozen orders,
 close/reopen, donation consent and duplicate submission prevention.
+
+### Adding a chain module
+
+Implement `PaymentChainDefinition<Configuration, Request, Runtime>` and keep its
+configuration, protocol lifecycle, helpers and optional UI bridge in its chain
+module. Provide `createPaymentLifecycle(configuration, runtime)` with defaults;
+its result implements `PaymentLifecycleContract<Request, PaymentResult>`.
+Augment `InitOptions` / `PaymentChainResultMap` for extension typing and register
+the chain once (with its React bridge when using the supplied checkout UI).
+No shared checkout switches, protocol callback pipelines, or new DI containers
+are needed. A novel wallet protocol may require its own UI bridge; ordinary
+chain behavior belongs inside the module, never in that bridge.

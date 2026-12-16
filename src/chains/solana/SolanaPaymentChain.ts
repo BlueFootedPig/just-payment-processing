@@ -1,10 +1,15 @@
+import { SolanaPaymentService } from './SolanaPaymentService';
+import type { SolanaPaymentRequest, SolanaPaymentRuntime } from './SolanaPaymentService';
 import type { InitOptions } from '../../core/JustPaymentClient';
 import type { PaymentChainDefinition, PaymentRoute, PaymentSelection } from '../../core/PaymentChainDefinition';
 import type { SolanaCheckoutConfig } from '../../types/payment';
 import { resolveSolanaAsset, isValidSolanaAddress } from '../../utils/solanaAssets';
 import { createSolanaStablecoinPayment } from '../../config/stablecoins';
 
-export class SolanaPaymentChain implements PaymentChainDefinition<SolanaCheckoutConfig> {
+export class SolanaPaymentChain implements PaymentChainDefinition<SolanaCheckoutConfig, SolanaPaymentRequest, SolanaPaymentRuntime> {
+    createPaymentLifecycle(configuration: SolanaCheckoutConfig, runtime: SolanaPaymentRuntime = {}) {
+        return new SolanaPaymentService(configuration, runtime);
+    }
     readonly chainId = 'solana' as const;
     readonly displayName = 'Solana';
 

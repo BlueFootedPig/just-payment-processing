@@ -1,3 +1,5 @@
+import { AlgorandPaymentService } from './AlgorandPaymentService';
+import type { AlgorandPaymentRequest, AlgorandPaymentRuntime } from './AlgorandPaymentService';
 import type { InitOptions } from '../../core/JustPaymentClient';
 import type { PaymentChainDefinition, PaymentRoute, PaymentSelection } from '../../core/PaymentChainDefinition';
 import type { AlgorandNetwork, PaymentAsset } from '../../types/payment';
@@ -12,8 +14,11 @@ export interface AlgorandCheckoutConfiguration {
     network: AlgorandNetwork;
 }
 
-export class AlgorandPaymentChain implements PaymentChainDefinition<AlgorandCheckoutConfiguration> {
+export class AlgorandPaymentChain implements PaymentChainDefinition<AlgorandCheckoutConfiguration, AlgorandPaymentRequest, AlgorandPaymentRuntime> {
     constructor(private readonly walletPreferences: AlgorandWalletPreferences = emptyAlgorandWalletPreferences) { }
+    createPaymentLifecycle(configuration: AlgorandCheckoutConfiguration, runtime: AlgorandPaymentRuntime) {
+        return new AlgorandPaymentService(configuration, runtime);
+    }
     readonly chainId = 'algorand' as const;
     readonly displayName = 'Algorand';
 

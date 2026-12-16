@@ -1,5 +1,5 @@
 import { callSolanaRpc } from './solanaPayment';
-import type { SolanaNodeGateway } from '../core/payments/SolanaPaymentService';
+import type { SolanaNodeGateway } from '../chains/solana/SolanaPaymentService';
 
 export function createSolanaNodeGateway(rpcUrl: string): SolanaNodeGateway {
     return {

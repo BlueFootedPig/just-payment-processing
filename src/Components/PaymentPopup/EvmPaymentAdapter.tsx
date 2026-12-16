@@ -1,11 +1,10 @@
-import { EvmPaymentService } from '../../core/payments/EvmPaymentService';
-import { systemPaymentClock } from '../../adapters/paymentClock';
+import type { EvmPaymentRequest } from '../../chains/evm/EvmPaymentService';
+import type { PaymentLifecycleContract } from '../../core/payments/PaymentLifecycle';
 import { usePaymentLifecycle } from './usePaymentLifecycle';
 import * as React from 'react';
 import { PaymentMode, PaymentReceipt, PaymentResult } from '../../types/payment';
 import { PaymentFormProps } from './PaymentForm';
 import { evmAtomicAmount, EvmPaymentAsset } from '../../utils/evmPayment';
-import { PendingEvmPayment, verifyEvmPayment } from '../../adapters/evmTransfer';
 import { DONATION_ACKNOWLEDGMENT } from '../../utils/donation';
 import { serializeReceipt } from '../../utils/receipt';
 
@@ -15,8 +14,7 @@ export interface EvmPaymentAdapterProps<A extends EvmPaymentAsset, N extends str
     networkLabel: string;
     walletLabel: string;
     recipient: string;
-    submit: (asset: A, receipt: string, cancelled: () => boolean) => Promise<PendingEvmPayment<A, N>>;
-    createResult: (payment: PendingEvmPayment<A, N>, logIndex: number) => PaymentResult;
+    paymentService: PaymentLifecycleContract<EvmPaymentRequest<A>, PaymentResult>;
     mode?: PaymentMode;
     donationDefaultAmount?: number | string;
     receipt?: PaymentReceipt;
@@ -30,18 +28,7 @@ export default function EvmPaymentAdapter<A extends EvmPaymentAsset, N extends s
     const [key, setKey] = React.useState(assets[0]?.contract || '');
     const [amount, setAmount] = React.useState(String(props.donationDefaultAmount ?? '5.00'));
     const [acknowledged, setAcknowledged] = React.useState(false);
-    const latestProps = React.useRef(props);
-    latestProps.current = props;
-    const resultFactory = React.useRef(props.createResult);
-    const [paymentService] = React.useState(() => new EvmPaymentService<A, N>({
-        networkLabel: props.networkLabel, clock: systemPaymentClock,
-        submitTokenTransfer: (asset, receipt, cancelled) => {
-            resultFactory.current = latestProps.current.createResult;
-            return latestProps.current.submit(asset, receipt, cancelled);
-        },
-        verifyFinalizedTransfer: verifyEvmPayment,
-        createPaymentResult: (payment, index) => resultFactory.current(payment, index)
-    }));
+    const paymentService = props.paymentService;
     const paymentState = usePaymentLifecycle(paymentService, props.onPaymentComplete);
     const { busy, success, error, status, terminal } = paymentState;
     const isDonation = props.mode === 'donation';

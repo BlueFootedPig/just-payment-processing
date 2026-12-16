@@ -1,5 +1,5 @@
 import algosdk from 'algosdk';
-import type { AlgorandNodeGateway } from '../core/payments/AlgorandPaymentService';
+import type { AlgorandNodeGateway } from '../chains/algorand/AlgorandPaymentService';
 import type { AlgorandNetworkConfig } from '../config/algorand';
 
 export function createAlgorandNodeGateway(configuration: AlgorandNetworkConfig): AlgorandNodeGateway {

@@ -1,3 +1,5 @@
+import { PolygonPaymentService } from './PolygonPaymentService';
+import type { EvmWalletType } from '../../types/payment';
 import type { InitOptions } from '../../core/JustPaymentClient';
 import type { PolygonCheckoutConfig, PolygonPaymentAsset } from '../../types/payment';
 import { resolvePolygonAssets } from '../../utils/evmPayment';
@@ -6,6 +8,9 @@ import { createPolygonStablecoinPayment } from '../../config/polygon';
 import { isEvmAddress } from '../../utils/evmPayment';
 
 export class PolygonPaymentChain extends EvmPaymentChain<PolygonPaymentAsset, PolygonCheckoutConfig> {
+    createPaymentLifecycle(configuration: PolygonCheckoutConfig, wallet: EvmWalletType = 'metamask') {
+        return new PolygonPaymentService(configuration, wallet);
+    }
     readonly chainId = 'polygon' as const;
     readonly displayName = 'Polygon PoS';
 

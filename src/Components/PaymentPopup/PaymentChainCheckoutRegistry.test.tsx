@@ -16,6 +16,7 @@ const selection: PaymentSelection = { route: route.id, wallet: route.wallets[0].
 
 function createTestPaymentChain(): PaymentChainDefinition<TestPaymentConfiguration> {
     return { chainId: 'polygon', displayName: 'Custom registered blockchain',
+        createPaymentLifecycle: () => { throw new Error('Route-only test double'); },
         getConfiguredPaymentRoutes: () => [{ ...route }], createPaymentConfiguration: vi.fn(() => ({ amount: '7' })),
         captureChainConfiguration: () => ({}), getPreferredPaymentSelection: () => undefined };
 }

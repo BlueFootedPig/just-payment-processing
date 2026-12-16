@@ -1,3 +1,4 @@
+import type { EvmPaymentService, EvmPaymentRequest } from './EvmPaymentService';
 import type { InitOptions } from '../../core/JustPaymentClient';
 import type { PaymentChainDefinition, PaymentRoute, PaymentSelection, PaymentWalletOption } from '../../core/PaymentChainDefinition';
 import type { EvmWalletProvider, EvmWalletType, PaymentChain } from '../../types/payment';
@@ -14,7 +15,8 @@ interface EvmCheckoutConfiguration<TAsset extends EvmPaymentAsset> {
 
 /** EVM chains share contract/wallet semantics; their own classes supply network and token rules. */
 export abstract class EvmPaymentChain<TAsset extends EvmPaymentAsset,
-    TConfiguration extends EvmCheckoutConfiguration<TAsset>> implements PaymentChainDefinition<TConfiguration> {
+    TConfiguration extends EvmCheckoutConfiguration<TAsset>> implements PaymentChainDefinition<TConfiguration, EvmPaymentRequest<TAsset>, EvmWalletType | undefined> {
+    abstract createPaymentLifecycle(configuration: TConfiguration, wallet?: EvmWalletType): EvmPaymentService<TAsset, string>;
     abstract readonly chainId: PaymentChain;
     abstract readonly displayName: string;
     protected abstract getChainConfiguration(checkout: InitOptions): TConfiguration | undefined;
