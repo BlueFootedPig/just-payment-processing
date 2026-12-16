@@ -227,3 +227,13 @@ There is no persistent credential-copy service or cross-repository dispatch toke
 Rotation requires updating both repositories. The storefront's manual payment
 publishing fallback remains available; normal production publishing belongs to
 this payment repository and never targets the storefront Pages project.
+
+## Just Payment brand palette
+
+Use deep navy `#102541` for brand identity and royal blue `#1d4ed8` for
+light-surface actions. Classic checkout uses navy surfaces and sky-blue
+`#60a5fa` actions; dark checkout follows the same blue family. Violet accents
+are secondary. Demo, favicon and browser theme metadata use this identity.
+Merchant color overrides remain supported, with automatic contrasting button
+text. Keep success, errors and informational changes distinct in text as well
+as color; red is reserved for errors.

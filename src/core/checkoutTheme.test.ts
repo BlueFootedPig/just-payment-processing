@@ -1,17 +1,17 @@
 import { buttonTextColor, checkoutThemeVariables, safeLogoUrl } from './checkoutTheme';
 
 test('uses compatible defaults and keeps independent merchant themes isolated', () => {
-    expect(checkoutThemeVariables()['--jp-surface']).toBe('#2e1065');
+    expect(checkoutThemeVariables()['--jp-surface']).toBe('#102541');
     expect(checkoutThemeVariables({ preset: 'light', primaryColor: '#fff' })).toMatchObject({
         '--jp-surface': '#ffffff', '--jp-primary': '#ffffff', '--jp-on-primary': '#000000'
     });
-    expect(checkoutThemeVariables({ preset: 'dark' })['--jp-surface']).toBe('#111827');
-    expect(checkoutThemeVariables()['--jp-primary']).toBe('#6b21a8');
+    expect(checkoutThemeVariables({ preset: 'dark' })['--jp-surface']).toBe('#0b1729');
+    expect(checkoutThemeVariables()['--jp-primary']).toBe('#60a5fa');
 });
 
 test('rejects CSS injection and invalid runtime preset values', () => {
-    expect(checkoutThemeVariables({ primaryColor: 'red; background:url(https://example.com)' })['--jp-primary']).toBe('#6b21a8');
-    expect(checkoutThemeVariables({ preset: '__proto__' as 'light' })['--jp-surface']).toBe('#2e1065');
+    expect(checkoutThemeVariables({ primaryColor: 'red; background:url(https://example.com)' })['--jp-primary']).toBe('#60a5fa');
+    expect(checkoutThemeVariables({ preset: '__proto__' as 'light' })['--jp-surface']).toBe('#102541');
 });
 
 test('chooses readable text at both extremes and the luminance crossover', () => {

@@ -14,7 +14,7 @@
 }
 
 .payment-popup-container {
-  background: #2E1065;
+  background: #102541;
   /* Dark Purple Professional Background */
   padding: 30px;
   border-radius: 12px;
@@ -97,7 +97,7 @@
 }
 
 .payment-popup-select:focus-visible {
-  outline: 2px solid #f0eaff;
+  outline: 2px solid #dbeafe;
   outline-offset: 2px;
 }
 
@@ -156,23 +156,23 @@
 }
 
 .payment-receipt-memo { margin: 12px 0 8px; color: #cbd5e1; }
-.payment-receipt-invoice { margin: 8px 0; color: #b8a9d6; font-size: 0.8rem; }
+.payment-receipt-invoice { margin: 8px 0; color: #c6d6ea; font-size: 0.8rem; }
 .payment-receipt-items { list-style: none; padding: 10px 0 0; margin: 10px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.15); }
 .payment-receipt-items li, .payment-receipt-total, .payment-receipt-summary { display: flex; justify-content: space-between; gap: 16px; }
 .payment-receipt-summary { padding: 4px 0; color: #cbd5e1; }
 .payment-receipt-items li { padding: 4px 0; }
 .payment-receipt-items li > :last-child, .payment-receipt-total strong, .payment-receipt-summary > :last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .payment-receipt-total { color: #fff; margin-bottom: 8px; font-size: 1rem; }
-.payment-receipt-total strong { color: #61dafb; }
+.payment-receipt-total strong { color: #c4b5fd; }
 
 .payment-popup-select:focus,
 .payment-popup-input:focus {
-  border-color: #61dafb;
+  border-color: #c4b5fd;
   background-color: rgba(255, 255, 255, 0.1);
 }
 
 .payment-popup-select option {
-  background-color: #2E1065;
+  background-color: #102541;
   /* Fix for dropdown options on dark background */
 }
 
@@ -180,16 +180,16 @@
   text-align: center;
   font-size: 2rem;
   font-weight: bold;
-  color: #61dafb;
+  color: #c4b5fd;
   /* Cyan highlight */
   margin: 10px 0;
 }
 
 .payment-popup-button {
   padding: 14px;
-  background-color: #581c87;
+  background-color: #1d4ed8;
   /* Slightly lighter/different purple for button, or generic primary */
-  background: linear-gradient(135deg, #6b21a8 0%, #581c87 100%);
+  background: linear-gradient(135deg, #60a5fa 0%, #1d4ed8 100%);
   color: white;
   border: none;
   border-radius: 8px;
@@ -206,7 +206,7 @@
 }
 
 .payment-popup-button:hover {
-  background: linear-gradient(135deg, #7e22ce 0%, #6b21a8 100%);
+  background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);
   box-shadow: 0 6px 8px rgba(0, 0, 0, 0.3);
 }
 
@@ -244,7 +244,7 @@
 
 .payment-donation-badge {
   border: 1px solid rgba(97, 218, 251, 0.4);
-  color: #61dafb;
+  color: #c4b5fd;
   background: rgba(97, 218, 251, 0.08);
   border-radius: 20px;
   padding: 4px 12px;
@@ -253,7 +253,7 @@
 }
 .payment-donation-description { margin: 0; text-align: center; color: #cbd5e1; font-size: 0.9rem; }
 .payment-donation-acknowledgment { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; font-size: 0.85rem; line-height: 1.5; color: #e2e8f0; cursor: pointer; }
-.payment-donation-acknowledgment input { flex-shrink: 0; margin-top: 4px; accent-color: #61dafb; width: 16px; height: 16px; }
+.payment-donation-acknowledgment input { flex-shrink: 0; margin-top: 4px; accent-color: #c4b5fd; width: 16px; height: 16px; }
 .payment-donation-validation { color: #fca5a5; font-size: 0.8rem; }
 .payment-popup-donation { gap: 14px; padding: 24px; }
 .payment-popup-donation .payment-popup-header { gap: 6px; margin-bottom: 0; }
@@ -274,11 +274,11 @@
 
 /* Public appearance tokens. Payment adapters use this same visual system. */
 .payment-popup-container {
-  background: var(--jp-surface, #2e1065);
+  background: var(--jp-surface, #102541);
   color: var(--jp-text, #fff);
   font-family: var(--jp-font, system-ui, sans-serif);
   border-radius: var(--jp-radius, 12px);
-  border-color: var(--jp-border, #806b9e);
+  border-color: var(--jp-border, #7a96b8);
 }
 .payment-popup-container .payment-popup-title { color: var(--jp-text, #fff); }
 .payment-merchant-name { font-size: 1.1rem; font-weight: 650; overflow-wrap: anywhere; text-align: center; }
@@ -298,18 +298,18 @@
 .payment-popup-container .payment-popup-address,
 .payment-popup-container .payment-popup-receipt,
 .payment-popup-container .payment-donation-acknowledgment {
-  background: var(--jp-field, #381e6e);
+  background: var(--jp-field, #183657);
   color: var(--jp-text, #fff);
-  border-color: var(--jp-border, #806b9e);
+  border-color: var(--jp-border, #7a96b8);
   border-radius: var(--jp-control-radius, 8px);
 }
-.payment-popup-container .payment-popup-select option { background: var(--jp-field, #381e6e); color: var(--jp-text, #fff); }
+.payment-popup-container .payment-popup-select option { background: var(--jp-field, #183657); color: var(--jp-text, #fff); }
 .payment-popup-container .payment-receipt-total { color: var(--jp-text, #fff); }
 .payment-popup-container .payment-popup-amount-display,
 .payment-popup-container .payment-receipt-total strong,
-.payment-popup-container .payment-donation-badge { color: var(--jp-accent, #61dafb); }
+.payment-popup-container .payment-donation-badge { color: var(--jp-accent, #c4b5fd); }
 .payment-popup-container .payment-popup-button {
-  background: var(--jp-primary, #6b21a8);
+  background: var(--jp-primary, #60a5fa);
   color: var(--jp-on-primary, #fff);
   border-radius: var(--jp-control-radius, 8px);
   font-family: inherit;
@@ -323,7 +323,7 @@
 .payment-popup-container :is(button, input, select, a):focus-visible {
   outline: 2px solid var(--jp-infoBorder, #67c8ff); outline-offset: 3px;
 }
-.payment-popup-container .payment-receipt-items { border-color: var(--jp-border, #806b9e); }
+.payment-popup-container .payment-receipt-items { border-color: var(--jp-border, #7a96b8); }
 .payment-brand-signature { text-align: center; color: var(--jp-muted, #cbd5e1); font-size: 0.75rem; }
 
 .payment-popup-container { overscroll-behavior: contain; }

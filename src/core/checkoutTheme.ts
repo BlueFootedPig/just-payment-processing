@@ -13,12 +13,12 @@ export interface CheckoutTheme {
 }
 
 const palettes = {
-    classic: { surface: '#2e1065', field: '#381e6e', text: '#ffffff', muted: '#cbd5e1', border: '#806b9e',
-        primary: '#6b21a8', accent: '#61dafb', info: '#a6dfff', infoBorder: '#67c8ff', success: '#86efac', error: '#fca5a5' },
+    classic: { surface: '#102541', field: '#183657', text: '#ffffff', muted: '#cbd5e1', border: '#7a96b8',
+        primary: '#60a5fa', accent: '#c4b5fd', info: '#a6dfff', infoBorder: '#67c8ff', success: '#86efac', error: '#fca5a5' },
     light: { surface: '#ffffff', field: '#f8fafc', text: '#17202a', muted: '#475569', border: '#64748b',
-        primary: '#635bff', accent: '#4338ca', info: '#075985', infoBorder: '#0369a1', success: '#166534', error: '#b91c1c' },
-    dark: { surface: '#111827', field: '#1f2937', text: '#f9fafb', muted: '#cbd5e1', border: '#94a3b8',
-        primary: '#a5b4fc', accent: '#a5b4fc', info: '#bae6fd', infoBorder: '#38bdf8', success: '#86efac', error: '#fca5a5' }
+        primary: '#1d4ed8', accent: '#6d28d9', info: '#075985', infoBorder: '#0369a1', success: '#166534', error: '#b91c1c' },
+    dark: { surface: '#0b1729', field: '#142840', text: '#f9fafb', muted: '#cbd5e1', border: '#94a3b8',
+        primary: '#60a5fa', accent: '#60a5fa', info: '#bae6fd', infoBorder: '#38bdf8', success: '#86efac', error: '#fca5a5' }
 };
 
 function normalizeColor(value: unknown): string | undefined {
@@ -28,7 +28,7 @@ function normalizeColor(value: unknown): string | undefined {
 
 /** Black or white guarantees at least 4.5:1 contrast against an opaque sRGB color. */
 export function buttonTextColor(color: string): '#000000' | '#ffffff' {
-    const hex = normalizeColor(color) || '#635bff';
+    const hex = normalizeColor(color) || '#1d4ed8';
     const channels = [1, 3, 5].map(i => {
         const value = parseInt(hex.slice(i, i + 2), 16) / 255;
         return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
