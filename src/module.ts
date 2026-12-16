@@ -85,3 +85,6 @@ export { PolygonPaymentService } from './chains/polygon/PolygonPaymentService';
 export { EthereumPaymentService } from './chains/ethereum/EthereumPaymentService';
 export { PaymentTraceDecorator } from './core/payments/PaymentTraceDecorator';
 export type { PaymentTraceEvent, PaymentTraceSink, PaymentTraceContext } from './core/payments/PaymentTraceDecorator';
+
+export { CHECKOUT_THEME_PRESETS } from './core/checkoutTheme';
+export type { CheckoutThemePreset } from './core/checkoutTheme';

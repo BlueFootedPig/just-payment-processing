@@ -1,3 +1,5 @@
+import { CHECKOUT_THEME_PRESETS, checkoutThemeVariables, type CheckoutThemePreset } from '../core/checkoutTheme';
+import { getDemoAppearance } from './demoAppearance';
 import React from 'react';
 import { PaymentPopup, createPaymentChainCheckoutRegistry } from '../react';
 import type { InitOptions } from '../core';
@@ -7,6 +9,7 @@ import './TransferPage.css';
 
 export default function TransferPage() {
     const [paymentChains] = React.useState(createPaymentChainCheckoutRegistry);
+    const [appearance, setAppearance] = React.useState(getDemoAppearance);
     const [address, setAddress] = React.useState('');
     const [chain, setChain] = React.useState<TransferChain>('algorand');
     const [live, setLive] = React.useState(false);
@@ -20,13 +23,26 @@ export default function TransferPage() {
     const active = !!configuration && !result;
     const startCheckout = (donation = false) => {
         try {
-            setConfiguration(donation ? createDonationCheckout() : createTransferCheckout(address, chain, live, amount));
+            const checkout = donation ? createDonationCheckout() : createTransferCheckout(address, chain, live, amount);
+            setConfiguration({ ...checkout, theme: { ...checkout.theme, preset: appearance } });
             setError(''); setResult(undefined); setOpen(true);
         } catch (failure) { setError((failure as Error).message); }
     };
     const explorer = result && paymentChains.getTransactionExplorerUrl(result.chain, result.network, result.transaction.id);
-    return <div className="transfer-site">
-        <header><span>JP</span><button type="button" disabled={active} onClick={() => startCheckout(true)}>Donate</button></header>
+    const changeAppearance = (value: CheckoutThemePreset) => {
+        if (active) return;
+        setAppearance(value);
+        const url = new URL(window.location.href);
+        url.searchParams.set('theme', value);
+        window.history.replaceState(null, '', url);
+    };
+    return <div className="transfer-site" data-theme={appearance} style={checkoutThemeVariables({ preset: appearance }) as React.CSSProperties}>
+        <header><span>JP</span><div className="transfer-tools">
+            <label className="transfer-appearance">Appearance<select value={appearance} disabled={active} onChange={event => changeAppearance(event.target.value as CheckoutThemePreset)}>
+                {CHECKOUT_THEME_PRESETS.map(preset => <option key={preset.value} value={preset.value}>{preset.label}</option>)}
+            </select></label>
+            <button type="button" disabled={active} onClick={() => startCheckout(true)}>Donate</button>
+        </div></header>
         <main>
             <h1>Just Payment</h1><p>Craft the transaction. Submit it to the ledger.</p>
             <form onSubmit={event => { event.preventDefault(); startCheckout(); }}>
@@ -53,7 +69,7 @@ export default function TransferPage() {
             {result && <section aria-label="Transfer result"><h2>Transfer confirmed</h2><p>{result.asset.amount} {result.asset.symbol} · {result.chain} · {result.network}</p>
                 {explorer && <a href={explorer} target="_blank" rel="noreferrer">View transaction</a>}<p className="transfer-reference">{result.transaction.id}</p></section>}
         </main>
-        <footer><a href="?mode=branding">Customize checkout</a><a href="https://github.com/BlueFootedPig/just-payment-processing">Code &amp; setup</a></footer>
+        <footer><a href={`?mode=branding&theme=${appearance}`}>Customize checkout</a><a href="https://github.com/BlueFootedPig/just-payment-processing">Code &amp; setup</a></footer>
         {configuration && <PaymentPopup {...configuration} paymentChains={paymentChains} isOpen={open} onClose={() => setOpen(false)} onPaymentComplete={setResult} onPaymentStateChange={paymentStateChanged} />}
     </div>;
 }

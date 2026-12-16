@@ -1,12 +1,13 @@
+import { getDemoAppearance } from './demo/demoAppearance';
 import React from 'react';
 import CheckoutFrame from './Components/PaymentPopup/CheckoutFrame';
-import { CheckoutBranding, CheckoutTheme } from './core/checkoutTheme';
+import { CheckoutBranding, CheckoutTheme, CHECKOUT_THEME_PRESETS, checkoutThemeVariables } from './core/checkoutTheme';
 import './BrandingPage.css';
 
 /** Appearance-only preview: no wallet providers, receiving addresses, or payment action. */
 export default function BrandingPage() {
     const [branding, setBranding] = React.useState<CheckoutBranding>({ merchantName: 'Your shop' });
-    const [theme, setTheme] = React.useState<CheckoutTheme>({ preset: 'light', primaryColor: '#635bff', corners: 'rounded', font: 'system' });
+    const [theme, setTheme] = React.useState<CheckoutTheme>(() => ({ preset: getDemoAppearance(), corners: 'rounded', font: 'system' }));
     const config = JSON.stringify({ branding, theme }, null, 2);
     return <main className="branding-page">
         <header><h1>Make checkout feel like your shop</h1><p>Choose your look, then paste the settings into your checkout configuration.</p></header>
@@ -14,10 +15,10 @@ export default function BrandingPage() {
             <section className="branding-settings" aria-label="Checkout appearance">
                 <label>Shop name<input maxLength={100} value={branding.merchantName || ''} onChange={e => setBranding({ ...branding, merchantName: e.target.value })} /></label>
                 <label>Logo URL (optional)<input type="url" placeholder="https://your-shop.com/logo.png" value={branding.logoUrl || ''} onChange={e => setBranding({ ...branding, logoUrl: e.target.value })} /></label>
-                <label>Theme<select value={theme.preset} onChange={e => setTheme({ ...theme, preset: e.target.value as CheckoutTheme['preset'] })}>
-                    <option value="light">Light</option><option value="dark">Dark</option><option value="classic">Classic purple</option>
+                <label>Theme<select value={theme.preset} onChange={e => setTheme({ ...theme, preset: e.target.value as CheckoutTheme['preset'], primaryColor: undefined })}>
+                    {CHECKOUT_THEME_PRESETS.map(preset => <option key={preset.value} value={preset.value}>{preset.label}</option>)}
                 </select></label>
-                <label>Brand color<input type="color" value={theme.primaryColor} onChange={e => setTheme({ ...theme, primaryColor: e.target.value })} /></label>
+                <label>Brand color<input type="color" value={theme.primaryColor || checkoutThemeVariables(theme)['--jp-primary']} onChange={e => setTheme({ ...theme, primaryColor: e.target.value })} /></label>
                 <label>Corners<select value={theme.corners} onChange={e => setTheme({ ...theme, corners: e.target.value as CheckoutTheme['corners'] })}>
                     <option value="rounded">Rounded</option><option value="square">Square</option><option value="pill">Pill</option>
                 </select></label>

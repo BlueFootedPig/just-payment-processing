@@ -4,8 +4,16 @@ export interface CheckoutBranding {
     logoUrl?: string;
 }
 
+export const CHECKOUT_THEME_PRESETS = [
+    { value: 'classic', label: 'Classic blue' },
+    { value: 'light', label: 'Light blue' },
+    { value: 'dark', label: 'Dark blue' },
+    { value: 'leather', label: 'Warm leather' }
+] as const;
+export type CheckoutThemePreset = typeof CHECKOUT_THEME_PRESETS[number]['value'];
+
 export interface CheckoutTheme {
-    preset?: 'classic' | 'light' | 'dark';
+    preset?: CheckoutThemePreset;
     /** Opaque #RGB or #RRGGBB. Button text contrast is selected automatically. */
     primaryColor?: string;
     corners?: 'rounded' | 'square' | 'pill';
@@ -17,6 +25,8 @@ const palettes = {
         primary: '#60a5fa', accent: '#c4b5fd', info: '#a6dfff', infoBorder: '#67c8ff', success: '#86efac', error: '#fca5a5' },
     light: { surface: '#ffffff', field: '#f8fafc', text: '#17202a', muted: '#475569', border: '#64748b',
         primary: '#1d4ed8', accent: '#6d28d9', info: '#075985', infoBorder: '#0369a1', success: '#166534', error: '#b91c1c' },
+    leather: { surface: '#faf6ef', field: '#fffaf3', text: '#352820', muted: '#6b5746', border: '#9a7a5b',
+        primary: '#795238', accent: '#795238', info: '#6b4933', infoBorder: '#946038', success: '#326344', error: '#9f3026' },
     dark: { surface: '#0b1729', field: '#142840', text: '#f9fafb', muted: '#cbd5e1', border: '#94a3b8',
         primary: '#60a5fa', accent: '#60a5fa', info: '#bae6fd', infoBorder: '#38bdf8', success: '#86efac', error: '#fca5a5' }
 };
@@ -50,7 +60,7 @@ export function checkoutThemeVariables(theme: CheckoutTheme = {}): Record<string
         '--jp-control-radius': theme.corners === 'square' ? '4px' : theme.corners === 'pill' ? '24px' : '8px',
         '--jp-font': theme.font === 'serif' ? "Georgia, 'Times New Roman', serif" : theme.font === 'sans'
             ? 'Arial, Helvetica, sans-serif' : "system-ui, -apple-system, 'Segoe UI', sans-serif",
-        colorScheme: preset === 'light' ? 'light' : 'dark'
+        colorScheme: preset === 'light' || preset === 'leather' ? 'light' : 'dark'
     };
 }
 

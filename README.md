@@ -165,8 +165,8 @@ theme: { preset: 'light', primaryColor: '#176342', corners: 'rounded', font: 'sy
 
 Keep your existing receiving addresses, assets, and callbacks; add these two
 fields to the same options object. Appearance never enables another payment
-method. With no theme configuration, the classic purple checkout remains the
-default. Presets are `classic`, `light`, and `dark`; corners are `rounded`,
+method. With no theme configuration, the classic blue checkout remains the
+default. Presets are `classic`, `light`, `dark`, and `leather`; corners are `rounded`,
 `square`, or `pill`; fonts are `system`, `sans`, or `serif`.
 
 Brand color accepts opaque hex colors (`#RGB` or `#RRGGBB`); button text is
@@ -919,3 +919,21 @@ Migration from the earlier headless API: use `chain.createPaymentLifecycle`
 instead of supplying node/clock/protocol function bags. `EvmPaymentService` is
 now an internal abstract base; Polygon and Ethereum expose concrete services.
 The merchant checkout setup API remains unchanged.
+
+## Try the warm leather appearance
+
+The existing blue themes are preserved. Compare the optional **Warm leather**
+preset on the [transfer demo](https://just-payment-processing.pages.dev/?theme=leather)
+or the [checkout appearance preview](https://just-payment-processing.pages.dev/?mode=branding&theme=leather).
+Use the Appearance selector to switch back to blue. The demo passes that choice
+to transfer and donation checkout; Testnets remains the initial network mode.
+
+```ts
+JustPayment.configureSection('theme', { preset: 'leather' });
+// Or: <PaymentPopup ... theme={{ preset: 'leather' }} />
+```
+
+Warm ivory, espresso text and saddle-brown actions provide the leather-inspired
+palette. It has no contrasting brand accent; status messages retain their own
+accessible colors and labels. See [brand themes](docs/BRANDING.md) for saved
+palettes, contrast targets and preview behavior.

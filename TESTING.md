@@ -80,3 +80,9 @@ production builds before deployment. Verify `/deployment.json` matches the
 Actions commit SHA and the payment repository; the workflow checks this and the
 landing page after publication. Missing credentials or mismatched live revisions
 must fail Actions. These deployment checks do not send blockchain transactions.
+
+Appearance checks cover Warm leather alongside preserved blue presets: text,
+status, button and field-boundary contrast; light native-control color scheme;
+merchant override isolation; customization preset changes clearing old overrides;
+shareable demo URLs; appearance flowing into checkout; and no theme changes
+while checkout is active. A theme URL must never enable Live networks.

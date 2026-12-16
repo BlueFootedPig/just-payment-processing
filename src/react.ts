@@ -14,3 +14,6 @@ export { default as EthereumChainCheckout } from './chains/ethereum/EthereumChai
 export type { CheckoutBranding, CheckoutTheme } from './core/checkoutTheme';
 
 export { usePaymentLifecycle } from './Components/PaymentPopup/usePaymentLifecycle';
+
+export { CHECKOUT_THEME_PRESETS } from './core/checkoutTheme';
+export type { CheckoutThemePreset } from './core/checkoutTheme';

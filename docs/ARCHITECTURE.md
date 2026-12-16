@@ -237,3 +237,13 @@ are secondary. Demo, favicon and browser theme metadata use this identity.
 Merchant color overrides remain supported, with automatic contrasting button
 text. Keep success, errors and informational changes distinct in text as well
 as color; red is reserved for errors.
+
+## Optional warm leather theme
+
+The blue brand palette above is preserved as the existing preset family. The
+new `leather` preset is a separate, optional warm ivory/espresso/saddle-brown
+palette. The library default remains `classic`; the demo default remains
+`light`. Full palette values and usage rules are captured in
+[BRANDING.md](BRANDING.md). The shared `CHECKOUT_THEME_PRESETS` list supplies
+both preview selectors; `checkoutThemeVariables` supplies page and checkout
+colors. Theme switching is appearance-only and remains outside chain modules.
