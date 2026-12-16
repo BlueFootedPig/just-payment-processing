@@ -204,3 +204,26 @@ yield no route. Capturing an order safely copies other staged/incomplete chain
 sections as well. This readiness check does not provision or validate accounts.
 The existing checkout snapshot and lifecycle locks isolate an active payment
 from all three configuration update modes; later updates apply to a new checkout.
+
+## Automatic Cloudflare publication
+
+Pushes to payment `main` invoke `deploy-demo.yml` with read-only GitHub
+permissions, no persisted checkout credentials, and production concurrency.
+The job requires both repository Cloudflare Actions secrets, then runs tests,
+TypeScript, a zero-vulnerability audit and production builds. Credentials exist
+only in the steps that inspect or deploy the isolated payment Pages project.
+Missing credentials fail the run instead of producing a misleading green build.
+
+`write-demo-deployment.mjs` stamps `build/deployment.json` with the payment
+repository, the full Actions commit SHA and production branch. Wrangler records
+the same commit. `verify-demo-deployment.mjs` checks the live metadata and
+landing page, allowing brief propagation delays without redeploying. The job
+reports success only after the expected payment revision is reachable.
+
+The existing hosting account's credentials were provisioned as payment repository
+secrets through a one-time transfer encrypted to GitHub's destination public key.
+The temporary transfer workflow and encrypted artifact are removed after use.
+There is no persistent credential-copy service or cross-repository dispatch token.
+Rotation requires updating both repositories. The storefront's manual payment
+publishing fallback remains available; normal production publishing belongs to
+this payment repository and never targets the storefront Pages project.

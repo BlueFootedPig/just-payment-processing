@@ -73,3 +73,10 @@ sections and compile-time field/value constraints. They also cover prototype
 key rejection, staged chain readiness, snapshots containing other incomplete
 chains, and client updates during pending approval that apply only to the next
 checkout. No funded wallet is needed for these checks.
+
+
+Automatic publishing runs the unit suite, TypeScript, dependency audit and
+production builds before deployment. Verify `/deployment.json` matches the
+Actions commit SHA and the payment repository; the workflow checks this and the
+landing page after publication. Missing credentials or mismatched live revisions
+must fail Actions. These deployment checks do not send blockchain transactions.

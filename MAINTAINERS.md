@@ -347,3 +347,14 @@ string-path machinery. Setters preserve visibility and return the client.
 Keep staged/incomplete chain sections safe for route discovery and snapshotting;
 never invent payment methods from an unfinished section. Preserve live provider
 identity and active-payment snapshots. Reject prototype-related keyed updates.
+
+
+### Payment demo publishing
+
+Push to payment `main` for automatic Cloudflare publication. Keep the token and
+account ID in repository Actions secrets, never committed configuration. Both
+are shared with the existing hosting setup; update both repositories on rotation.
+Do not silently skip publishing when credentials are missing. Preserve the
+isolated `just-payment-processing` project, serial production deployment,
+commit metadata stamp and live-revision verification. No storefront deployment
+is necessary for a payment-module change.

@@ -132,13 +132,19 @@ Donate opens this same control in donation mode, using the documented
 Algorand receiving address and native ALGO on Mainnet. Native ALGO does not
 require a USDC opt-in. No EVM or Solana donation address has been assumed.
 
-`.github/workflows/deploy-demo.yml` builds/tests and publishes to the isolated
-Cloudflare Pages project `just-payment-processing` after pushes to main.
-Add repository secrets `CLOUDFLARE_API_TOKEN` (Pages edit permission) and
-`CLOUDFLARE_ACCOUNT_ID`, then run **Publish transfer demo** in Actions.
-The workflow creates the Pages project if needed. Without credentials it builds
-but explicitly reports **not published**. The published hostname is `https://just-payment-processing.pages.dev`. The theme builder is at
-`?mode=branding`; legacy `?mode=test` links open the transfer page.
+`.github/workflows/deploy-demo.yml` automatically tests, audits, builds and
+publishes pushes to `main` to the isolated Cloudflare Pages project
+`just-payment-processing`. It uses repository Actions secrets
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, provisioned from the
+existing hosting setup. Missing credentials fail the run; publication is never
+silently skipped. Manual reruns use **Publish transfer demo** on `main`.
+
+Each build includes `/deployment.json` with the source repository, commit SHA
+and branch. After deployment, Actions verifies the live revision and landing
+page before reporting success. Deployments run serially and target only the
+payment Pages project. The published hostname is
+`https://just-payment-processing.pages.dev`; the theme builder is at
+`?mode=branding`, and legacy `?mode=test` links open the transfer page.
 
 ## What it can do
 
@@ -855,15 +861,18 @@ Run `npm start -- --port 3000`, then open `http://localhost:3000/?mode=test` (or
 
 The page displays the confirmed transaction and explorer link. It is a local/static test harness, not a deployed service or automated wallet signer. See [TESTING.md](TESTING.md) for the manual acceptance matrix and remaining real-wallet validation.
 
-### Reusing existing Cloudflare credentials
+### Cloudflare publishing ownership
 
-The existing hosting repository, BlueFootedPig/chloeys-cozy-corner, also has a
-**Publish Just Payment demo** workflow. Dispatch it with a reviewed full payment
-commit SHA to reuse its Cloudflare secrets without copying or exposing them. It
-checks out this payment repository and deploys only to just-payment-processing,
-not the storefront project. Main pushes here run build checks; publication via
-the hosting repository is explicitly dispatched until secrets are also assigned
-to this repository.
+Normal payment publishing now runs directly from this repository after each
+`main` push. Its Actions secrets use the same existing Cloudflare account and
+credential as the hosting repository; no manual cross-repository dispatch is
+needed. Secret rotation must update both repositories. Credential values are
+never committed, embedded in the site, or printed in workflow logs.
+
+The hosting repository's **Publish Just Payment demo** workflow remains a manual
+fallback for a reviewed full payment commit SHA. Both target the separate
+`just-payment-processing` Pages project. Normal updates should use the payment
+repository workflow so the published revision is stamped and verified.
 
 ## Use the payment lifecycle with your own UI
 
