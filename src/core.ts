@@ -26,7 +26,7 @@ export type { SolanaPaymentRequest, SolanaPaymentRuntime } from './chains/solana
 
 export type { EvmPaymentRequest } from './chains/evm/EvmPaymentService';
 export type { AlgorandWalletPreferences } from './core/payments/AlgorandWalletPreferences';
-export type { CheckoutPaymentConfiguration, CheckoutAppearanceOptions, CheckoutWalletPreferenceOptions, CheckoutCompletionCallbacks } from './core/CheckoutConfiguration';
+export type { CheckoutPaymentConfiguration, CheckoutAppearanceOptions, CheckoutWalletPreferenceOptions, CheckoutCompletionCallbacks, CheckoutConfigurationInput, CheckoutConfigurationSection, CheckoutConfigurationSectionValues } from './core/CheckoutConfiguration';
 
 export { PolygonPaymentService } from './chains/polygon/PolygonPaymentService';
 export { EthereumPaymentService } from './chains/ethereum/EthereumPaymentService';

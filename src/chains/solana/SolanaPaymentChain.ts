@@ -25,11 +25,11 @@ export class SolanaPaymentChain implements PaymentChainDefinition<SolanaCheckout
     }
 
     getConfiguredPaymentRoutes(checkout: InitOptions): PaymentRoute[] {
-        if (!checkout.solana) return [];
+        if (!checkout.solana?.merchantWalletAddress?.trim()) return [];
         const configuration = checkout.solana;
         const network = configuration.network || 'mainnet-beta';
         const seenMints = new Set<string>();
-        const assets = configuration.assets.flatMap(original => {
+        const assets = (configuration.assets || []).flatMap(original => {
             const asset = resolveSolanaAsset(original, network);
             if (!asset || seenMints.has(asset.mint)) return [];
             seenMints.add(asset.mint);
@@ -54,7 +54,7 @@ export class SolanaPaymentChain implements PaymentChainDefinition<SolanaCheckout
     }
 
     captureChainConfiguration(checkout: InitOptions): Partial<InitOptions> {
-        return { solana: checkout.solana && { ...checkout.solana, assets: checkout.solana.assets.map(asset => ({ ...asset })) } };
+        return { solana: checkout.solana && { ...checkout.solana, assets: (checkout.solana.assets || []).map(asset => ({ ...asset })) } };
     }
 
     getPreferredPaymentSelection(_checkout: InitOptions, _routes: PaymentRoute[]): undefined { return undefined; }

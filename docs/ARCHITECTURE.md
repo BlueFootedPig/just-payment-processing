@@ -173,3 +173,34 @@ the chain once (with its React bridge when using the supplied checkout UI).
 No shared checkout switches, protocol callback pipelines, or new DI containers
 are needed. A novel wallet protocol may require its own UI bridge; ordinary
 chain behavior belongs inside the module, never in that bridge.
+
+## Configuration update boundary
+
+`JustPaymentClient` accepts `CheckoutConfigurationInput` for full `init` /
+`configure` calls. The legacy flat `InitOptions` remains the complete renderer
+contract; whole-input configuration supplies an empty Algorand receiving address
+when omitted, so other chains need no placeholder. `init` replaces and opens;
+`configure` replaces while retaining visibility. Both accept an empty object.
+
+`configureSection(section, partialValues)` merges a single object section.
+`setConfigurationField(field, value)` replaces a root field;
+`setConfigurationField(section, field, value)` updates a section field.
+These methods return the client and preserve visibility. There is no recursive
+merge, dotted-path parser, injected configuration pipeline or per-chain setter
+switch. Arrays, receipts and callbacks remain explicit replacement values.
+`undefined` clears optional fields/sections. Whole configuration replacement
+removes settings that were omitted.
+
+`CheckoutConfigurationSection` and `CheckoutConfigurationSectionValues` derive
+section and field types from `InitOptions`, including declaration-merged
+extension modules. Updates create new root/section containers without mutating
+previous containers or serializing live providers. Nested inputs should be
+regarded as immutable; no arbitrary clone of external runtime objects is attempted.
+Prototype-related field names are rejected before updates, preventing prototype
+mutation through the new keyed setters. No deep object merge is performed.
+
+Each chain owns its readiness behavior: missing receiving addresses or assets
+yield no route. Capturing an order safely copies other staged/incomplete chain
+sections as well. This readiness check does not provision or validate accounts.
+The existing checkout snapshot and lifecycle locks isolate an active payment
+from all three configuration update modes; later updates apply to a new checkout.

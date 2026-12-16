@@ -1,3 +1,5 @@
+import { act } from '@testing-library/react';
+import { createJustPaymentClient } from '../../lib';
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -66,4 +68,35 @@ test('explicit rejection permits a new selection without reporting success', asy
     fireEvent.change(screen.getByLabelText('Wallet'), { target: { value: JSON.stringify(['polygon:amoy', 'coinbase']) } });
     expect(screen.getByLabelText('Wallet')).toHaveValue(JSON.stringify(['polygon:amoy', 'coinbase']));
     expect(verify).not.toHaveBeenCalled();
+});
+
+
+test('client configuration updates preserve a pending payment and apply to the next checkout', async () => {
+    let resolveSubmission!: (value: typeof pending) => void;
+    submit.mockReturnValue(new Promise(resolve => { resolveSubmission = resolve; }));
+    verify.mockResolvedValue(0);
+    const complete = vi.fn(); const client = createJustPaymentClient();
+    try {
+        act(() => { client.init({ polygon: props.polygon, onPaymentComplete: complete }); });
+        fireEvent.click(screen.getByRole('button', { name: 'Complete Pay' }));
+        act(() => {
+            client.configureSection('polygon', { merchantWalletAddress: pending.from,
+                assets: [createPolygonStablecoinPayment('USDC', '99', 'amoy')] })
+                .setConfigurationField('branding', 'merchantName', 'Next checkout')
+                .configureSection('ethereum', { network: 'sepolia' });
+        });
+        expect(screen.getByText(recipient)).toBeInTheDocument();
+        expect(screen.getByText('3 USDC')).toBeInTheDocument();
+        expect(screen.getByLabelText('Wallet')).toBeDisabled();
+        expect(screen.queryByText('Next checkout')).not.toBeInTheDocument();
+        resolveSubmission(pending);
+        await waitFor(() => expect(complete).toHaveBeenCalledOnce());
+        expect(submit).toHaveBeenCalledOnce();
+        act(() => { client.close(); });
+        act(() => { client.open(); });
+        await waitFor(() => expect(screen.getByText('99 USDC')).toBeInTheDocument());
+        expect(screen.getByText('Next checkout')).toBeInTheDocument();
+        expect(screen.getByText(pending.from)).toBeInTheDocument();
+        expect(screen.getByLabelText('Chain').querySelectorAll('option')).toHaveLength(1);
+    } finally { act(() => { client.destroy(); }); }
 });

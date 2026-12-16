@@ -335,3 +335,15 @@ replay recorded inputs against a live chain. Preserve ambiguous-payment locks,
 snapshot behavior, typed results and merchant API compatibility. The older
 headless service constructors that required node/clock/function bags are replaced
 by chain factories; update examples rather than restoring those dependency bags.
+
+
+### Configuration update conventions
+
+Keep one configuration model: whole `configure` replacement, shallow
+`configureSection` merging and typed `setConfigurationField` updates.
+Derive section/field keys from `InitOptions` so new chain modules need no
+central setter cases. Arrays replace; do not add arbitrary deep-merge or
+string-path machinery. Setters preserve visibility and return the client.
+Keep staged/incomplete chain sections safe for route discovery and snapshotting;
+never invent payment methods from an unfinished section. Preserve live provider
+identity and active-payment snapshots. Reject prototype-related keyed updates.

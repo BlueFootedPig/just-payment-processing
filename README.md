@@ -59,6 +59,49 @@ The repository is the current source; the v0.1.0 archive is an older API.
 Architecture, SOLID boundaries and domain naming conventions are described in
 [the design guide](docs/ARCHITECTURE.md).
 
+## Configure all at once, by section, or by field
+
+All three forms use the same checkout settings. Only `init` opens immediately;
+`configure` and the setters preserve the current open/closed state. Methods
+return the client so setup calls can be chained.
+
+```ts
+import { JustPayment, createPolygonStablecoinPayment } from 'just-payment-processing';
+const assets = [createPolygonStablecoinPayment('USDC', '1.00', 'amoy')];
+
+// Whole configuration: replaces previous settings. No blank Algorand address is needed.
+JustPayment.configure({
+  polygon: { merchantWalletAddress: recipient, network: 'amoy', assets },
+  theme: { preset: 'light' }
+});
+
+// One section: merges its supplied fields, preserving other settings.
+JustPayment.configureSection('polygon', { assets });
+JustPayment.configureSection('branding', { merchantName: 'My shop' });
+
+// One root field, or one field within a section.
+JustPayment.setConfigurationField('rememberWallet', false);
+JustPayment.setConfigurationField('polygon', 'merchantWalletAddress', recipient);
+JustPayment.setConfigurationField('theme', 'preset', 'dark').open();
+```
+
+Object sections include `polygon`, `ethereum`, `solana`, `branding`,
+and `theme`, plus object sections defined by extension modules. Algorand's
+existing receiving-address/network/assets fields remain at the root. Arrays
+such as assets/wallets are replaced, never appended or recursively merged.
+Receipts and callbacks are set as whole fields. Set an optional field/chain
+section to `undefined` to clear it; an empty asset/wallet array disables those
+choices. `configure({})` resets to an empty checkout. Calling `init(options)`
+replaces settings and opens checkout, as before.
+
+You can build a chain section field by field. A built-in chain appears only when
+it has a receiving address, supported configured assets and compatible wallets;
+incomplete sections show no payment option. Filling a section does not silently
+create tokens, wallets or a production price. Keep using the two-parameter test
+helper for a ready-made test setup. Settings changed during an active payment
+apply to the next checkout; the approved order stays fixed. Treat supplied
+nested values as immutable; live wallet providers retain their identity.
+
 ## Separate core and UI adapters
 
 `just-payment-processing/core` exports the framework-neutral client/renderer

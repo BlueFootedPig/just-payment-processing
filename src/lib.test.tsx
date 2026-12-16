@@ -61,3 +61,14 @@ test('independent clients forward extension configuration into their own registe
         act(() => { firstClient.destroy(); secondClient.destroy(); });
     }
 });
+
+
+test('section and field updates work with extension modules without modifying shared configuration code', () => {
+    const client = createJustPaymentClient(createClientPaymentRegistry('polygon', 'Extension configuration'));
+    try {
+        act(() => { client.configureSection('clientPaymentConfigurationForTest', { recipient: 'RECEIVER', amount: '2' }).open(); });
+        expect(screen.getByLabelText('Extension configuration')).toHaveTextContent('RECEIVER · 2');
+        act(() => { client.setConfigurationField('clientPaymentConfigurationForTest', 'amount', '7'); });
+        expect(screen.getByLabelText('Extension configuration')).toHaveTextContent('RECEIVER · 7');
+    } finally { act(() => { client.destroy(); }); }
+});

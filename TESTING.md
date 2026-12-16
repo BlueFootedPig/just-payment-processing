@@ -64,3 +64,12 @@ functions. Decorator tests cover interface substitution/stacking, sequenced
 safe-input/state/output fixtures, synchronous and asynchronous sink failures,
 unchanged exception propagation, disposal and duplicate-submission protection.
 Recorded fixtures are exercised against an in-memory payment implementation only.
+
+
+Configuration tests cover equivalent whole/section/field setup, fluent calls,
+replacement versus merge semantics, array replacement, optional-field clearing,
+visibility preservation, live/circular provider identity, extension-module
+sections and compile-time field/value constraints. They also cover prototype
+key rejection, staged chain readiness, snapshots containing other incomplete
+chains, and client updates during pending approval that apply only to the next
+checkout. No funded wallet is needed for these checks.

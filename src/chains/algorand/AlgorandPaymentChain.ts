@@ -34,6 +34,7 @@ export class AlgorandPaymentChain implements PaymentChainDefinition<AlgorandChec
     }
 
     getConfiguredPaymentRoutes(checkout: InitOptions): PaymentRoute[] {
+        if (!checkout.merchantWalletAddress?.trim()) return [];
         const networks = checkout.network ? [checkout.network] : ['testnet', 'mainnet'] as const;
         return networks.flatMap(network => {
             if (network !== 'testnet' && network !== 'mainnet') return [];

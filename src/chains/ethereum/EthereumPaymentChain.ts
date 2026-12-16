@@ -27,7 +27,7 @@ export class EthereumPaymentChain extends EvmPaymentChain<EthereumPaymentAsset, 
 
     protected getChainConfiguration(checkout: InitOptions): EthereumCheckoutConfig | undefined { return checkout.ethereum; }
     protected resolveConfiguredContracts(configuration: EthereumCheckoutConfig): EthereumPaymentAsset[] {
-        return resolveEthereumAssets(configuration.assets, configuration.network || 'mainnet');
+        return resolveEthereumAssets(configuration.assets || [], configuration.network || 'mainnet');
     }
     protected getNetworkLabel(network: string): string { return network === 'mainnet' ? 'Mainnet' : 'Sepolia'; }
     captureChainConfiguration(checkout: InitOptions): Partial<InitOptions> {

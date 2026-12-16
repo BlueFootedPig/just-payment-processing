@@ -26,7 +26,7 @@ export abstract class EvmPaymentChain<TAsset extends EvmPaymentAsset,
 
     getConfiguredPaymentRoutes(checkout: InitOptions): PaymentRoute[] {
         const configuration = this.getChainConfiguration(checkout);
-        if (!configuration) return [];
+        if (!configuration?.merchantWalletAddress?.trim()) return [];
         const network = configuration.network || 'mainnet';
         const wallets = this.getCompatibleWallets(configuration);
         const assets = this.resolveConfiguredContracts(configuration).map(asset => ({
@@ -54,7 +54,7 @@ export abstract class EvmPaymentChain<TAsset extends EvmPaymentAsset,
     getPreferredPaymentSelection(_checkout: InitOptions, _routes: PaymentRoute[]): undefined { return undefined; }
 
     protected copyEvmChainConfiguration(configuration: TConfiguration): TConfiguration {
-        return { ...configuration, assets: configuration.assets.map(asset => ({ ...asset })),
+        return { ...configuration, assets: (configuration.assets || []).map(asset => ({ ...asset })),
             wallets: configuration.wallets && [...configuration.wallets] };
     }
 

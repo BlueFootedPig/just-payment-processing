@@ -27,7 +27,7 @@ export class PolygonPaymentChain extends EvmPaymentChain<PolygonPaymentAsset, Po
 
     protected getChainConfiguration(checkout: InitOptions): PolygonCheckoutConfig | undefined { return checkout.polygon; }
     protected resolveConfiguredContracts(configuration: PolygonCheckoutConfig): PolygonPaymentAsset[] {
-        return resolvePolygonAssets(configuration.assets, configuration.network || 'mainnet');
+        return resolvePolygonAssets(configuration.assets || [], configuration.network || 'mainnet');
     }
     protected getNetworkLabel(network: string): string { return network === 'mainnet' ? 'Mainnet' : 'Amoy'; }
     captureChainConfiguration(checkout: InitOptions): Partial<InitOptions> {
