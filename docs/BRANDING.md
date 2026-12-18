@@ -5,12 +5,11 @@ borrows from a well-kept shop counter: ivory paper, cognac and saddle leather,
 and espresso ink. Controls stay clean and readable. Detailed leather illustration
 can appear in brand artwork; avoid textures behind addresses, amounts and buttons.
 
-## Saved blue themes
+## Alternative blue presets
 
 The existing blue palettes remain supported and unchanged. Their API values
-remain `classic`, `light` and `dark`. Classic blue remains the library default;
-Light blue remains the transfer demo's initial appearance. A new appearance
-preview does not change existing merchant defaults.
+remain `classic`, `light` and `dark`. Warm leather is the library and transfer demo default. Select a blue preset
+explicitly to retain a blue appearance. Theme choice does not affect payment methods.
 
 | Preset | Surface | Fields | Text | Primary action |
 | --- | --- | --- | --- | --- |
@@ -18,10 +17,9 @@ preview does not change existing merchant defaults.
 | Light blue | `#FFFFFF` | `#F8FAFC` | `#17202A` | `#1D4ED8` |
 | Dark blue | `#0B1729` | `#142840` | `#F9FAFB` | `#60A5FA` |
 
-## Warm leather preview
+## Default warm leather theme
 
-Use `theme: { preset: 'leather' }` in a merchant configuration. This is a
-separate optional preset, not a replacement for the saved blue themes.
+Use `theme: { preset: 'leather' }` in a merchant configuration. Warm leather is the default; the saved blue presets remain available.
 
 | Role | Color |
 | --- | --- |
@@ -55,9 +53,9 @@ Use Appearance on the transfer page to compare all saved themes. Its selection
 is reflected in the URL and passed to transfer/donation checkout. The selector
 is disabled while a checkout is active so its appearance remains stable.
 
-The customization page clears any previous primary-color override when selecting
-a new preset, allowing the preset to display faithfully; a new custom color can
-then be chosen. Appearance query parameters never enable Live networks or supply
+The selected preset is applied first, followed by explicit merchant color,
+font and corner overrides. Switching presets preserves custom values. Use
+**Use preset color** to remove a custom primary color and return to its preset value. Appearance query parameters never enable Live networks or supply
 payment destinations. The warm leather demo uses the JP wallet logo alongside the color system.
 
 The warm leather demo now pairs the palette with the approved espresso JP, cognac transfer arrow and parchment wallet artwork at `/jp-wallet-leather.png`. This is demo-owned artwork; merchant logo overrides and library defaults remain independent.
@@ -74,3 +72,14 @@ request or large raster asset. It is decorative for screen readers; the provider
 name remains actual text. The footer adds no navigation or focus stops during
 payment. Merchant image failures cannot remove provider attribution. This applies
 to classic, light, dark, warm leather, donation and appearance-preview screens.
+
+## Public name and voice
+
+Use **Just Payment** as the public name and **JP** for the compact mark. The
+package/repository remains `just-payment-processing`; compatibility identifiers
+are unchanged. Describe the product as direct wallet payments and receipts for
+businesses of any size. The transfer-page line is **Pay directly. Keep the receipt.**
+Use **Pay with crypto**, **Destination wallet**, **Continue to wallet** and
+**Scan with phone wallet** for the corresponding UI actions. Wallet approval
+and finalized settlement are separate stages; branding must not imply custody,
+insurance, refunds or validation of a merchant's business.

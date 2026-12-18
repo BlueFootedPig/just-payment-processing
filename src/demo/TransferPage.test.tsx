@@ -20,12 +20,23 @@ test('shareable leather preview colors the page and checkout without enabling li
     expect(screen.getByRole('dialog').style.getPropertyValue('--jp-surface')).toBe('#faf6ef');
 });
 
-test('appearance changes are shareable and invalid query values use the original light demo', () => {
+test('appearance changes are shareable and invalid query values use the leather default', () => {
     window.history.replaceState(null, '', '/?theme=__proto__');
     render(<TransferPage />);
-    expect(screen.getByLabelText('Appearance')).toHaveValue('light');
+    expect(screen.getByLabelText('Appearance')).toHaveValue('leather');
     fireEvent.change(screen.getByLabelText('Appearance'), { target: { value: 'leather' } });
     expect(new URLSearchParams(window.location.search).get('theme')).toBe('leather');
     expect(screen.getByRole('link', { name: 'Customize checkout' })).toHaveAttribute('href', '?mode=branding&theme=leather');
+    expect(screen.getByLabelText('Testnets')).toBeChecked();
+});
+
+
+test('the public transfer page opens in leather while explicit blue remains available', () => {
+    window.history.replaceState(null, '', '/');
+    const { container } = render(<TransferPage />);
+    expect(screen.getByLabelText('Appearance')).toHaveValue('leather');
+    expect(container.querySelector('.transfer-site')).toHaveAttribute('data-theme', 'leather');
+    fireEvent.change(screen.getByLabelText('Appearance'), { target: { value: 'classic' } });
+    expect(container.querySelector('.transfer-site')).toHaveAttribute('data-theme', 'classic');
     expect(screen.getByLabelText('Testnets')).toBeChecked();
 });

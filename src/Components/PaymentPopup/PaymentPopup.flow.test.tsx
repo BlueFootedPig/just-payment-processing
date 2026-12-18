@@ -80,7 +80,7 @@ function checkout(options: Partial<PaymentPopupProps> = {}) {
         merchantWalletAddress="VJVQKGORMMHVVA2W3OEODQTRNY6YQ73MRZYUYJVT3YHO3C6VVJK7YHQLBM"
         assets={[{ symbol: 'USDC', amount: '5.00', decimals: 6, assetIds: { testnet: 10458941 } }]}
         onPaymentComplete={onPaymentComplete} {...options} />);
-    if (options.mode !== 'donation') fireEvent.click(screen.getByRole('button', { name: 'Complete Pay' }));
+    if (options.mode !== 'donation') fireEvent.click(screen.getByRole('button', { name: 'Continue to wallet' }));
     return onPaymentComplete;
 }
 

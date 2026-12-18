@@ -1,3 +1,4 @@
+import { DEFAULT_CHECKOUT_THEME_PRESET } from '../core/checkoutTheme';
 import { AlgorandPaymentChain } from '../chains/algorand/AlgorandPaymentChain';
 import { SolanaPaymentChain } from '../chains/solana/SolanaPaymentChain';
 import { PolygonPaymentChain } from '../chains/polygon/PolygonPaymentChain';
@@ -30,13 +31,13 @@ export function createTransferCheckout(address: string, chain: TransferChain, li
         if (payment.polygon) payment.polygon.assets[0].amount = amount;
         if (payment.ethereum) payment.ethereum.assets[0].amount = amount;
     }
-    return { ...payment, theme: { preset: 'light' }, receipt: { invoiceNumber: `${live ? 'LIVE' : 'TEST'}-${crypto.randomUUID()}`,
+    return { ...payment, theme: { preset: DEFAULT_CHECKOUT_THEME_PRESET }, receipt: { invoiceNumber: `${live ? 'LIVE' : 'TEST'}-${crypto.randomUUID()}`,
         memo: live ? 'Direct wallet transfer' : 'Test transfer. Test tokens have no monetary value.' } };
 }
 
 export function createDonationCheckout(): InitOptions {
     return { merchantWalletAddress: DONATION_ADDRESS, network: 'mainnet', mode: 'donation', donationDefaultAmount: '1.00',
         assets: [{ symbol: 'ALGO', name: 'Algorand', amount: '1.00', decimals: 6, assetIds: { mainnet: 0 } }],
-        theme: { preset: 'light' }, branding: { merchantName: 'Support Just Payment' },
+        theme: { preset: DEFAULT_CHECKOUT_THEME_PRESET }, branding: { merchantName: 'Support Just Payment' },
         receipt: { invoiceNumber: `DONATION-${crypto.randomUUID()}`, memo: 'Voluntary support for Just Payment development' } };
 }

@@ -228,25 +228,22 @@ Rotation requires updating both repositories. The storefront's manual payment
 publishing fallback remains available; normal production publishing belongs to
 this payment repository and never targets the storefront Pages project.
 
-## Just Payment brand palette
+## Default brand theme and preset precedence
 
-Use deep navy `#102541` for brand identity and royal blue `#1d4ed8` for
-light-surface actions. Classic checkout uses navy surfaces and sky-blue
-`#60a5fa` actions; dark checkout follows the same blue family. Violet accents
-are secondary. Demo, favicon and browser theme metadata use this identity.
-Merchant color overrides remain supported, with automatic contrasting button
-text. Keep success, errors and informational changes distinct in text as well
-as color; red is reserved for errors.
+Warm leather is the default for checkout, the transfer page and appearance
+previews. `DEFAULT_CHECKOUT_THEME_PRESET` is the single source of that choice.
+The `classic`, `light` and `dark` blue palettes remain explicit presets.
+Resolve the selected preset first, then apply validated merchant color, font and
+corner customizations. Omitted/invalid presets fall back to leather; invalid
+custom colors fall back to the selected preset's primary color. Independent
+checkout instances must not mutate shared palette values.
 
-## Optional warm leather theme
-
-The blue brand palette above is preserved as the existing preset family. The
-new `leather` preset is a separate, optional warm ivory/espresso/saddle-brown
-palette. The library default remains `classic`; the demo default remains
-`light`. Full palette values and usage rules are captured in
-[BRANDING.md](BRANDING.md). The shared `CHECKOUT_THEME_PRESETS` list supplies
-both preview selectors; `checkoutThemeVariables` supplies page and checkout
-colors. Theme switching is appearance-only and remains outside chain modules.
+The customization page preserves explicit overrides while changing presets;
+**Use preset color** explicitly clears the primary-color override. The shared
+`CHECKOUT_THEME_PRESETS` list supplies both selectors and
+`checkoutThemeVariables` supplies page/checkout colors. See
+[BRANDING.md](BRANDING.md) for palettes and public messaging. Icons are a
+separate follow-up; compatibility globals and package names remain unchanged.
 
 ## QR payment requests and sender selection
 

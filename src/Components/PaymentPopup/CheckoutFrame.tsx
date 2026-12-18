@@ -20,7 +20,7 @@ export default function CheckoutFrame({ branding, theme, donation, onClose, chil
                 referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; }} />}
             {donation && <span className="payment-donation-badge">Donation mode</span>}
             {name && <div className="payment-merchant-name">{name}</div>}
-            <h2 id={titleId} className="payment-popup-title">{donation ? 'Make a donation' : name ? 'Pay with crypto' : 'Secure Checkout'}</h2>
+            <h2 id={titleId} className="payment-popup-title">{donation ? 'Make a donation' : name ? 'Pay with crypto' : 'Pay with crypto'}</h2>
         </div>
         {children}
         <JustPaymentSignature />

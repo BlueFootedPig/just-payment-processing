@@ -7,7 +7,7 @@ test('focus enters the named dialog, wraps in both directions and restores the o
     const opener = document.createElement('button');
     document.body.appendChild(opener); opener.focus();
     const view = render(<CheckoutFrame onClose={vi.fn()}><button>Last action</button></CheckoutFrame>);
-    const dialog = screen.getByRole('dialog', { name: 'Secure Checkout' });
+    const dialog = screen.getByRole('dialog', { name: 'Pay with crypto' });
     expect(dialog).toHaveFocus();
     expect(opener).toHaveAttribute('inert');
     fireEvent.keyDown(dialog, { key: 'Tab' });

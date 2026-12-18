@@ -14,7 +14,7 @@ This section is intentionally written for future maintainers and AI coding agent
 
 ### Product Direction
 
-Just Payment Processing is meant to be a lightweight frontend payment facilitator, not a hosted payment service. The module should help a merchant accept crypto by presenting a familiar PayPal-like checkout popup, letting the payer choose one of the merchant-supported payment options, asking the payer's wallet to sign, submitting the signed transaction to the selected chain, returning a transaction reference to the merchant, and writing a compact receipt or receipt identifier into the payment's on-chain transaction data when the selected chain provides a practical way to do it.
+Just Payment is meant to be a lightweight frontend payment facilitator, not a hosted payment service. The module should help a merchant accept crypto by presenting a familiar checkout popup, letting the payer choose one of the merchant-supported payment options, asking the payer's wallet to sign, submitting the signed transaction to the selected chain, returning a transaction reference to the merchant, and writing a compact receipt or receipt identifier into the payment's on-chain transaction data when the selected chain provides a practical way to do it.
 
 ### AI Interpretation Directive
 
@@ -358,3 +358,10 @@ Do not silently skip publishing when credentials are missing. Preserve the
 isolated `just-payment-processing` project, serial production deployment,
 commit metadata stamp and live-revision verification. No storefront deployment
 is necessary for a payment-module change.
+
+Public product name: **Just Payment**. Package/repository `just-payment-processing`
+and existing compatibility globals remain stable. Default appearance is Warm
+leather; resolve the selected preset first, then apply explicit merchant color,
+font and corner overrides. Do not reset customizations when switching presets
+unless the user explicitly requests it. Public copy should describe direct wallet
+payments and receipts for businesses of any size, without custody or guarantee claims.

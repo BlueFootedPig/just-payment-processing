@@ -15,5 +15,5 @@ export type { CheckoutBranding, CheckoutTheme } from './core/checkoutTheme';
 
 export { usePaymentLifecycle } from './Components/PaymentPopup/usePaymentLifecycle';
 
-export { CHECKOUT_THEME_PRESETS } from './core/checkoutTheme';
+export { CHECKOUT_THEME_PRESETS, DEFAULT_CHECKOUT_THEME_PRESET } from './core/checkoutTheme';
 export type { CheckoutThemePreset } from './core/checkoutTheme';

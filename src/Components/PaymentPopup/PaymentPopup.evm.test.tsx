@@ -27,7 +27,7 @@ test('freezes the order through wallet approval, close/reopen, config updates an
     verify.mockResolvedValue(0);
     const complete = vi.fn();
     const view = render(<PaymentPopup {...props} branding={{ merchantName: 'Original shop' }} theme={{ preset: 'light' }} onPaymentComplete={complete} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Complete Pay' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to wallet' }));
     expect(screen.getByLabelText('Wallet')).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Wallet'), { target: { value: JSON.stringify(['polygon:amoy', 'rabby']) } });
     expect(screen.getByLabelText('Wallet')).toHaveValue(JSON.stringify(['polygon:amoy', 'metamask']));
@@ -52,7 +52,7 @@ test('uncertain send results keep all payment choices locked', async () => {
     submit.mockRejectedValue(new Error('Submission status unknown. Check the wallet.'));
     const complete = vi.fn();
     render(<PaymentPopup {...props} onPaymentComplete={complete} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Complete Pay' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to wallet' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Check wallet transaction' })).toBeDisabled());
     expect(screen.getByLabelText('Wallet')).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Check wallet transaction' }));
@@ -63,7 +63,7 @@ test('uncertain send results keep all payment choices locked', async () => {
 test('explicit rejection permits a new selection without reporting success', async () => {
     submit.mockRejectedValue(new Error('User rejected signing'));
     render(<PaymentPopup {...props} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Complete Pay' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to wallet' }));
     await waitFor(() => expect(screen.getByLabelText('Wallet')).toBeEnabled());
     fireEvent.change(screen.getByLabelText('Wallet'), { target: { value: JSON.stringify(['polygon:amoy', 'coinbase']) } });
     expect(screen.getByLabelText('Wallet')).toHaveValue(JSON.stringify(['polygon:amoy', 'coinbase']));
@@ -78,7 +78,7 @@ test('client configuration updates preserve a pending payment and apply to the n
     const complete = vi.fn(); const client = createJustPaymentClient();
     try {
         act(() => { client.init({ polygon: props.polygon, onPaymentComplete: complete }); });
-        fireEvent.click(screen.getByRole('button', { name: 'Complete Pay' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Continue to wallet' }));
         act(() => {
             client.configureSection('polygon', { merchantWalletAddress: pending.from,
                 assets: [createPolygonStablecoinPayment('USDC', '99', 'amoy')] })

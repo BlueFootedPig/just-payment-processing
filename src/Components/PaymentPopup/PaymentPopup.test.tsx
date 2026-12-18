@@ -126,7 +126,7 @@ test('keeps wallet connection joined to the final pay action', () => {
         />
     );
 
-    expect(screen.getByRole('button', { name: /complete pay/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /continue to wallet/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /connect pera/i })).not.toBeInTheDocument();
 });
 
@@ -216,7 +216,7 @@ test('invalid and removed routes never become selectable fallback methods', () =
     view.rerender(<PaymentPopup {...multiProps} assets={[]} polygon={undefined} ethereum={{ ...ethereum, assets: [] }} />);
     expect(screen.getByText('No payment methods available.')).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Complete Pay' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Continue to wallet' })).not.toBeInTheDocument();
 });
 
 test('separator and fabricated choices are ignored, and donation consent resets on automatic changes', () => {

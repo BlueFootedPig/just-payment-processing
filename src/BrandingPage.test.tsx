@@ -15,14 +15,18 @@ test('exports settings matching the shared preview without enabling payments', (
 });
 
 
-test('switching to warm leather clears a custom color and exports the actual preset', () => {
+test('custom colors override a selected preset until explicitly reset', () => {
     window.history.replaceState(null, '', '/?mode=branding');
     const { container } = render(<BrandingPage />);
     fireEvent.change(screen.getByLabelText('Brand color'), { target: { value: '#123456' } });
     fireEvent.change(screen.getByLabelText('Theme'), { target: { value: 'leather' } });
     const settings = JSON.parse((screen.getByLabelText('Copy checkout branding settings') as HTMLTextAreaElement).value);
     expect(settings.theme).toMatchObject({ preset: 'leather' });
-    expect(settings.theme.primaryColor).toBeUndefined();
+    expect(settings.theme.primaryColor).toBe('#123456');
+    expect(screen.getByLabelText('Brand color')).toHaveValue('#123456');
+    fireEvent.click(screen.getByRole('button', { name: 'Use preset color' }));
+    const reset = JSON.parse((screen.getByLabelText('Copy checkout branding settings') as HTMLTextAreaElement).value);
+    expect(reset.theme.primaryColor).toBeUndefined();
     expect(screen.getByLabelText('Brand color')).toHaveValue('#795238');
     expect((container.querySelector('.payment-popup-container') as HTMLElement).style.getPropertyValue('--jp-surface')).toBe('#faf6ef');
     window.history.replaceState(null, '', '/');

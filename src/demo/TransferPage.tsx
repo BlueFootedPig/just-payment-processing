@@ -44,7 +44,7 @@ export default function TransferPage() {
             <button type="button" disabled={active} onClick={() => startCheckout(true)}>Donate</button>
         </div></header>
         <main>
-            {appearance === 'leather' && <img className="transfer-brand-logo" src="/jp-wallet-leather.png" alt="JP wallet transfer logo" width={240} height={240} />}<h1>Just Payment</h1><p>Craft the transaction. Submit it to the ledger.</p>
+            {appearance === 'leather' && <img className="transfer-brand-logo" src="/jp-wallet-leather.png" alt="JP wallet transfer logo" width={240} height={240} />}<h1>Just Payment</h1><p>Pay directly. Keep the receipt.</p>
             <form onSubmit={event => { event.preventDefault(); startCheckout(); }}>
                 <fieldset disabled={active}>
                     <legend>Network</legend>

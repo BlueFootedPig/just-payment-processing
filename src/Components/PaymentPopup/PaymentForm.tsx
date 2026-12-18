@@ -69,7 +69,7 @@ export default function PaymentForm(p: PaymentFormProps) {
             {p.asset ? `${p.asset.amount} ${p.asset.symbol}` : 'No supported assets configured'}
         </div>}
         <div className="payment-popup-form-group">
-            <span id={`recipient-label-${checkoutId}`} className="payment-popup-label">{p.isDonation ? 'Donation recipient' : 'Merchant Wallet'}</span>
+            <span id={`recipient-label-${checkoutId}`} className="payment-popup-label">{p.isDonation ? 'Donation recipient' : 'Destination wallet'}</span>
             <div role="group" aria-labelledby={`recipient-label-${checkoutId}`} className="payment-popup-address">{p.recipient}</div>
         </div>
         {p.receipt && p.asset && <div className="payment-popup-form-group">
@@ -87,7 +87,7 @@ export default function PaymentForm(p: PaymentFormProps) {
                 disabled={!p.asset || locked || (p.isDonation && (!p.acknowledged || !p.amountIsValid))}>Scan with phone wallet</button>}
             <button type="button" className="payment-popup-button" onClick={p.onPay}
                 disabled={!p.asset || locked || (p.isDonation && (!p.acknowledged || !p.amountIsValid))}>
-                {p.actionLabel || (p.busy ? 'Processing...' : p.isDonation ? `Donate ${p.donationAmount} ${p.asset?.symbol || ''}` : 'Complete Pay')}
+                {p.actionLabel || (p.busy ? 'Processing...' : p.isDonation ? `Donate ${p.donationAmount} ${p.asset?.symbol || ''}` : 'Continue to wallet')}
             </button>
         </div>
         {p.walletHint && <div className="payment-popup-wallet-hint">{p.walletHint}</div>}

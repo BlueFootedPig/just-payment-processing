@@ -1,17 +1,17 @@
 import { buttonTextColor, checkoutThemeVariables, safeLogoUrl } from './checkoutTheme';
 
 test('uses compatible defaults and keeps independent merchant themes isolated', () => {
-    expect(checkoutThemeVariables()['--jp-surface']).toBe('#102541');
+    expect(checkoutThemeVariables()['--jp-surface']).toBe('#faf6ef');
     expect(checkoutThemeVariables({ preset: 'light', primaryColor: '#fff' })).toMatchObject({
         '--jp-surface': '#ffffff', '--jp-primary': '#ffffff', '--jp-on-primary': '#000000'
     });
     expect(checkoutThemeVariables({ preset: 'dark' })['--jp-surface']).toBe('#0b1729');
-    expect(checkoutThemeVariables()['--jp-primary']).toBe('#60a5fa');
+    expect(checkoutThemeVariables()['--jp-primary']).toBe('#795238');
 });
 
 test('rejects CSS injection and invalid runtime preset values', () => {
-    expect(checkoutThemeVariables({ primaryColor: 'red; background:url(https://example.com)' })['--jp-primary']).toBe('#60a5fa');
-    expect(checkoutThemeVariables({ preset: '__proto__' as 'light' })['--jp-surface']).toBe('#102541');
+    expect(checkoutThemeVariables({ primaryColor: 'red; background:url(https://example.com)' })['--jp-primary']).toBe('#795238');
+    expect(checkoutThemeVariables({ preset: '__proto__' as 'light' })['--jp-surface']).toBe('#faf6ef');
 });
 
 test('chooses readable text at both extremes and the luminance crossover', () => {
@@ -40,7 +40,7 @@ test('warm leather is an optional light-color-scheme preset with isolated mercha
         '--jp-surface': '#faf6ef', '--jp-primary': '#795238', '--jp-text': '#352820', colorScheme: 'light'
     });
     expect(checkoutThemeVariables({ preset: 'leather', primaryColor: '#123456' })['--jp-primary']).toBe('#123456');
-    expect(checkoutThemeVariables()['--jp-surface']).toBe('#102541');
+    expect(checkoutThemeVariables()['--jp-surface']).toBe('#faf6ef');
 });
 
 test('every preset has readable text, status messages, action labels and field boundaries', () => {
@@ -60,4 +60,20 @@ test('every preset has readable text, status messages, action labels and field b
         expect(contrast(colors['--jp-border'], colors['--jp-field'])).toBeGreaterThanOrEqual(3);
         expect(contrast(colors['--jp-infoBorder'], colors['--jp-field'])).toBeGreaterThanOrEqual(3);
     }
+});
+
+
+test('applies each preset before merchant customizations without mutating either', () => {
+    for (const preset of ['leather', 'classic', 'light', 'dark'] as const) {
+        const baseline = checkoutThemeVariables({ preset });
+        const override = Object.freeze({ preset, primaryColor: '#176342', corners: 'square' as const, font: 'serif' as const });
+        expect(checkoutThemeVariables(override)).toMatchObject({
+            '--jp-surface': baseline['--jp-surface'], '--jp-field': baseline['--jp-field'],
+            '--jp-primary': '#176342', '--jp-on-primary': buttonTextColor('#176342'),
+            '--jp-radius': '4px', '--jp-control-radius': '4px',
+            '--jp-font': "Georgia, 'Times New Roman', serif"
+        });
+        expect(checkoutThemeVariables({ preset })).toEqual(baseline);
+    }
+    expect(checkoutThemeVariables({ primaryColor: '#176342' })).toMatchObject({ '--jp-surface': '#faf6ef', '--jp-primary': '#176342' });
 });

@@ -1,6 +1,6 @@
-# Just Payment Processing
+# Just Payment
 
-Just Payment is a configurable browser crypto checkout for independent merchants. Customers pay directly from existing wallets on Algorand, Solana, Polygon, or Ethereum. Every confirmed payment returns a transaction reference and receipt; Algorand/Solana can also carry a public receipt reference on-chain.
+Just Payment facilitates direct wallet payments for businesses of any size. Customers pay directly from existing wallets on Algorand, Solana, Polygon, or Ethereum. Every confirmed payment returns a transaction reference and receipt; Algorand/Solana can also carry a public receipt reference on-chain.
 
 Created by **bluefootedpig** · [MIT license](LICENSE) · [Older v0.1.0 archive](https://github.com/BlueFootedPig/just-payment-processing/releases/tag/v0.1.0) · **[Donate to support development](DONATE.md)**
 
@@ -165,7 +165,7 @@ theme: { preset: 'light', primaryColor: '#176342', corners: 'rounded', font: 'sy
 
 Keep your existing receiving addresses, assets, and callbacks; add these two
 fields to the same options object. Appearance never enables another payment
-method. With no theme configuration, the classic blue checkout remains the
+method. With no theme configuration, Warm leather is the
 default. Presets are `classic`, `light`, `dark`, and `leather`; corners are `rounded`,
 `square`, or `pill`; fonts are `system`, `sans`, or `serif`.
 
@@ -202,7 +202,7 @@ The module does not calculate exchange rates or tax, manage inventory or deliver
 
 1. The merchant creates a sale reference and fixes the order amount and terms.
 2. Checkout receives the merchant's address, supported asset amounts, and receipt.
-3. The customer chooses a supported asset and wallet, then clicks **Complete Pay**.
+3. The customer chooses a supported asset and wallet, then clicks **Continue to wallet**.
 4. Checkout restores the wallet session or asks the customer to connect.
 5. The customer separately approves the payment in their wallet. Connecting a wallet alone does not authorize payment.
 6. The signed transfer is submitted to the selected chain, with the receipt attached in the chain's supported transaction data.
@@ -589,7 +589,7 @@ Open the URL printed by Vite, normally `http://localhost:3000` with this command
 2. Switch the payer wallet to Algorand TestNet. In Pera, use Settings → Developer Settings → Node Settings → TestNet.
 3. Fund the payer with test ALGO from the [Algorand TestNet dispenser](https://dispenser.testnet.aws.algodev.network/). Accounts need ALGO for fees and minimum balance requirements.
 4. For TestNet USDC, opt both receiving accounts into asset `10458941` as needed, then fund the payer through [Circle's faucet](https://faucet.circle.com/) with **Algorand Testnet** selected. MainNet balances and opt-ins do not carry over.
-5. Choose Crypto → Pay → USDC/Pera → Complete Pay. Approve a new connection if requested, then review and approve the payment separately.
+5. Choose Crypto → Pay → USDC/Pera → Continue to wallet. Approve a new connection if requested, then review and approve the payment separately.
 6. Check the transaction ID, network, receiving address, asset ID, amount, and receipt note independently.
 
 A self-transfer can exercise signing and notes with one account; its token balance stays unchanged, with ALGO spent on the fee. Use two accounts to verify that the merchant's balance actually increases.
@@ -920,9 +920,9 @@ instead of supplying node/clock/protocol function bags. `EvmPaymentService` is
 now an internal abstract base; Polygon and Ethereum expose concrete services.
 The merchant checkout setup API remains unchanged.
 
-## Try the warm leather appearance
+## Warm leather and alternative presets
 
-The existing blue themes are preserved. Compare the optional **Warm leather**
+Warm leather is the default. The blue themes remain available presets. Compare **Warm leather**
 preset on the [transfer demo](https://just-payment-processing.pages.dev/?theme=leather)
 or the [checkout appearance preview](https://just-payment-processing.pages.dev/?mode=branding&theme=leather).
 Use the Appearance selector to switch back to blue. The demo passes that choice
@@ -964,3 +964,9 @@ Merchant branding remains primary in the checkout header. A compact, theme-aware
 **Powered by Just Payment** footer with a small JP wallet mark remains visible
 when merchants supply their own name or logo. Logos retain their aspect ratio
 within a 128px-wide, 40px-high header area.
+
+Appearance resolution is **preset first, merchant customization last**. Omitting
+a preset uses Warm leather. Explicit `primaryColor`, `corners`, and `font` values
+override the chosen preset. Switching presets in the customization page retains
+those values; **Use preset color** clears only the custom color. The public name
+is Just Payment; `just-payment-processing` remains the installation/package name.

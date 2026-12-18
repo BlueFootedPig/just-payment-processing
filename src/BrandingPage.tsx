@@ -16,10 +16,11 @@ export default function BrandingPage() {
             <section className="branding-settings" aria-label="Checkout appearance">
                 <label>Shop name<input maxLength={100} value={branding.merchantName || ''} onChange={e => setBranding({ ...branding, merchantName: e.target.value })} /></label>
                 <label>Logo URL (optional)<input type="url" placeholder="https://your-shop.com/logo.png" value={branding.logoUrl || ''} onChange={e => setBranding({ ...branding, logoUrl: e.target.value })} /></label>
-                <label>Theme<select value={theme.preset} onChange={e => setTheme({ ...theme, preset: e.target.value as CheckoutTheme['preset'], primaryColor: undefined })}>
+                <label>Theme<select value={theme.preset} onChange={e => setTheme({ ...theme, preset: e.target.value as CheckoutTheme['preset'] })}>
                     {CHECKOUT_THEME_PRESETS.map(preset => <option key={preset.value} value={preset.value}>{preset.label}</option>)}
                 </select></label>
                 <label>Brand color<input type="color" value={theme.primaryColor || checkoutThemeVariables(theme)['--jp-primary']} onChange={e => setTheme({ ...theme, primaryColor: e.target.value })} /></label>
+                <button type="button" onClick={() => setTheme({ ...theme, primaryColor: undefined })}>Use preset color</button>
                 <label>Corners<select value={theme.corners} onChange={e => setTheme({ ...theme, corners: e.target.value as CheckoutTheme['corners'] })}>
                     <option value="rounded">Rounded</option><option value="square">Square</option><option value="pill">Pill</option>
                 </select></label>

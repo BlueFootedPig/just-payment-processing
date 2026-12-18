@@ -5,14 +5,17 @@ export interface CheckoutBranding {
 }
 
 export const CHECKOUT_THEME_PRESETS = [
+    { value: 'leather', label: 'Warm leather' },
     { value: 'classic', label: 'Classic blue' },
     { value: 'light', label: 'Light blue' },
-    { value: 'dark', label: 'Dark blue' },
-    { value: 'leather', label: 'Warm leather' }
+    { value: 'dark', label: 'Dark blue' }
 ] as const;
 export type CheckoutThemePreset = typeof CHECKOUT_THEME_PRESETS[number]['value'];
 
+export const DEFAULT_CHECKOUT_THEME_PRESET: CheckoutThemePreset = 'leather';
+
 export interface CheckoutTheme {
+    /** Base palette; omitted or invalid values use Warm leather. Custom fields override the preset. */
     preset?: CheckoutThemePreset;
     /** Opaque #RGB or #RRGGBB. Button text contrast is selected automatically. */
     primaryColor?: string;
@@ -38,7 +41,7 @@ function normalizeColor(value: unknown): string | undefined {
 
 /** Black or white guarantees at least 4.5:1 contrast against an opaque sRGB color. */
 export function buttonTextColor(color: string): '#000000' | '#ffffff' {
-    const hex = normalizeColor(color) || '#1d4ed8';
+    const hex = normalizeColor(color) || palettes[DEFAULT_CHECKOUT_THEME_PRESET].primary;
     const channels = [1, 3, 5].map(i => {
         const value = parseInt(hex.slice(i, i + 2), 16) / 255;
         return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
@@ -49,7 +52,7 @@ export function buttonTextColor(color: string): '#000000' | '#ffffff' {
 
 /** Scoped tokens keep merchant appearance independent of payment/chain adapters. */
 export function checkoutThemeVariables(theme: CheckoutTheme = {}): Record<string, string> {
-    const preset = Object.prototype.hasOwnProperty.call(palettes, theme.preset || '') ? theme.preset! : 'classic';
+    const preset = Object.prototype.hasOwnProperty.call(palettes, theme.preset || '') ? theme.preset! : DEFAULT_CHECKOUT_THEME_PRESET;
     const palette = palettes[preset];
     const primary = normalizeColor(theme.primaryColor) || palette.primary;
     return {

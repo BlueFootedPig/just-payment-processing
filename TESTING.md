@@ -83,7 +83,7 @@ must fail Actions. These deployment checks do not send blockchain transactions.
 
 Appearance checks cover Warm leather alongside preserved blue presets: text,
 status, button and field-boundary contrast; light native-control color scheme;
-merchant override isolation; customization preset changes clearing old overrides;
+merchant override isolation; customization overrides surviving preset changes and explicit preset-color reset;
 shareable demo URLs; appearance flowing into checkout; and no theme changes
 while checkout is active. A theme URL must never enable Live networks.
 
@@ -108,3 +108,7 @@ the chain adapter; it never manufactures a generic address-only payment code.
 Test both approval delivery methods, matching receiver/mint/amount/reference/memo,
 wrong-network wallets, rejection, close/reopen, timeout and duplicate clicks.
 Automated tests do not certify physical phone scans or funded payments.
+
+Default theme checks cover implicit Warm leather, invalid-preset fallback,
+explicit blue selection and preset-first/user-override-last behavior for primary
+color, font and corners. Appearance changes do not change payment configuration.
