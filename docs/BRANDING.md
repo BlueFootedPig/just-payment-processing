@@ -61,3 +61,16 @@ then be chosen. Appearance query parameters never enable Live networks or supply
 payment destinations. The warm leather demo uses the JP wallet logo alongside the color system.
 
 The warm leather demo now pairs the palette with the approved espresso JP, cognac transfer arrow and parchment wallet artwork at `/jp-wallet-leather.png`. This is demo-owned artwork; merchant logo overrides and library defaults remain independent.
+
+## Merchant identity and provider attribution
+
+Merchant name/logo configuration owns the checkout header. Logos fit within a
+128px-wide, 40px-high area with preserved aspect ratio; long merchant names wrap.
+The provider footer always reads **Powered by Just Payment**, including when only
+a merchant name or only a logo is supplied. It uses 12px readable muted text and
+a small monochrome JP wallet mark (28 by 20px), separated from payment controls.
+The mark is a local inline SVG that follows theme colors, with no remote image
+request or large raster asset. It is decorative for screen readers; the provider
+name remains actual text. The footer adds no navigation or focus stops during
+payment. Merchant image failures cannot remove provider attribution. This applies
+to classic, light, dark, warm leather, donation and appearance-preview screens.

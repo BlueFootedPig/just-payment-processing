@@ -49,3 +49,25 @@ test('a wallet SDK approval modal can take focus without Escape closing checkout
     fireEvent.keyDown(approve, { key: 'Escape' }); expect(close).not.toHaveBeenCalled();
     walletModal.remove(); view.unmount();
 });
+
+
+test.each([
+    undefined,
+    { merchantName: 'Example shop' },
+    { logoUrl: '/merchant.svg' },
+    { merchantName: 'Example shop', logoUrl: '/merchant.svg' }
+])('keeps compact provider attribution independent of merchant branding: %j', branding => {
+    const { container } = render(<CheckoutFrame branding={branding} preview>Payment controls</CheckoutFrame>);
+    const attribution = screen.getByRole('contentinfo', { name: 'Checkout provider' });
+    expect(attribution).toHaveTextContent('Powered by Just Payment');
+    expect(attribution.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(attribution.querySelector('a, button, input')).toBeNull();
+    const logo = container.querySelector('.payment-popup-logo');
+    if (branding?.logoUrl) {
+        expect(logo).toHaveAttribute('src', '/merchant.svg');
+        fireEvent.error(logo!);
+        expect(logo).not.toBeVisible();
+        expect(attribution).toBeVisible();
+    }
+    if (branding?.merchantName) expect(screen.getByText('Example shop')).toBeVisible();
+});

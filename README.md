@@ -959,3 +959,8 @@ the chain adapter; it never manufactures a generic address-only payment code.
 Test both approval delivery methods, matching receiver/mint/amount/reference/memo,
 wrong-network wallets, rejection, close/reopen, timeout and duplicate clicks.
 Automated tests do not certify physical phone scans or funded payments.
+
+Merchant branding remains primary in the checkout header. A compact, theme-aware
+**Powered by Just Payment** footer with a small JP wallet mark remains visible
+when merchants supply their own name or logo. Logos retain their aspect ratio
+within a 128px-wide, 40px-high header area.

@@ -1,3 +1,4 @@
+import JustPaymentSignature from './JustPaymentSignature';
 import React from 'react';
 import { CheckoutBranding, CheckoutTheme, checkoutThemeVariables, safeLogoUrl } from '../../core/checkoutTheme';
 import './PaymentPopup.css';
@@ -22,6 +23,6 @@ export default function CheckoutFrame({ branding, theme, donation, onClose, chil
             <h2 id={titleId} className="payment-popup-title">{donation ? 'Make a donation' : name ? 'Pay with crypto' : 'Secure Checkout'}</h2>
         </div>
         {children}
-        <div className="payment-brand-signature">Powered by <strong>Just Payment</strong></div>
+        <JustPaymentSignature />
     </div>;
 }
