@@ -76,7 +76,7 @@ export default function SolanaPaymentAdapter(props: SolanaPaymentAdapterProps) {
         if (!assets.some(asset => asset.mint === selectedMint)) setSelectedMint(assets[0]?.mint || '');
     }, [assets, selectedMint]);
 
-    const startPayment = () => {
+    const startPayment = (delivery: 'wallet' | 'qr' = 'wallet') => {
         if (isWaiting || paymentState.success) return;
         if (isDonation && (!donationAcknowledged || !donationAmountIsValid)) {
             setHasError(true);
@@ -89,7 +89,7 @@ export default function SolanaPaymentAdapter(props: SolanaPaymentAdapterProps) {
             return;
         }
         setHasError(false); setStatus('');
-        void paymentService.startPayment({ asset: { ...selectedAsset }, receipt: receiptForPayment, donation: isDonation, donationAcknowledged });
+        void paymentService.startPayment({ asset: { ...selectedAsset }, delivery, receipt: receiptForPayment, donation: isDonation, donationAcknowledged });
     };
 
     const handleAssetChange = (value: string) => {
@@ -122,7 +122,9 @@ export default function SolanaPaymentAdapter(props: SolanaPaymentAdapterProps) {
         success: paymentState.success,
         error: hasError || paymentState.error,
         status: status || paymentState.status,
-        onPay: startPayment,
+        onPay: () => startPayment(),
+        onScanPay: () => startPayment('qr'),
+        paymentRequestUri: !paymentState.terminal ? paymentState.paymentRequestUri : undefined,
         walletHint: isWaiting ? `Invoice reference: ${reference}` : undefined,
     });
 }

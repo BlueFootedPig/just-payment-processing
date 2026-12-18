@@ -937,3 +937,25 @@ Warm ivory, espresso text and saddle-brown actions provide the leather-inspired
 palette. It has no contrasting brand accent; status messages retain their own
 accessible colors and labels. See [brand themes](docs/BRANDING.md) for saved
 palettes, contrast targets and preview behavior.
+
+## QR payment requests and sender selection
+
+The transfer page collects the receiver and amount. Review transfer opens checkout,
+where the sending wallet selects its account and approves the transaction. A typed
+source address is not authorization. Solana checkout offers **Scan with phone wallet**
+alongside opening a wallet link. Its lifecycle creates one immutable Solana Pay URI
+and monitors the same unique reference for finalized settlement. QR encoding runs
+locally; no external QR service receives payment data. Donation consent applies to
+both delivery methods. Choices lock before displaying the code; scanning alone
+does not approve or confirm payment. Use a Solana Pay-compatible wallet on the
+displayed network (including Devnet for tests). The URI does not enforce network
+selection in the wallet. Timed-out codes are hidden; saved requests cannot be
+revoked, so inspect the wallet before any retry and pay a request only once.
+
+Pera's Algorand connector supplies its own connection QR where available.
+Ethereum/Polygon currently use browser providers and have no built-in mobile
+WalletConnect QR bridge. The shared form only exposes QR actions supplied by
+the chain adapter; it never manufactures a generic address-only payment code.
+Test both approval delivery methods, matching receiver/mint/amount/reference/memo,
+wrong-network wallets, rejection, close/reopen, timeout and duplicate clicks.
+Automated tests do not certify physical phone scans or funded payments.

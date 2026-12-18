@@ -112,6 +112,12 @@ export default function PaymentPopup(props: PaymentPopupProps) {
             assets={optionsFor(routes, route, 'assets', config.mode === 'donation')}
             assetKey={optionValue(route.id, selection.asset)} onAssetChange={value => choose('asset', value)}
             highlights={highlights}
+            onScanPay={model.onScanPay ? () => {
+                if (locked.current) return;
+                locked.current = true;
+                setFrozen({ checkout: paymentChains.captureCheckoutConfiguration(config), paymentChains });
+                return model.onScanPay!();
+            } : undefined}
             onPay={() => {
                 if (locked.current) return;
                 locked.current = true;

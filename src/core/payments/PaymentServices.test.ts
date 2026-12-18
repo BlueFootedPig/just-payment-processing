@@ -146,3 +146,23 @@ describe('payment services without React, DOM or funded wallets', () => {
         expect(dependencies.node.submitSignedTransactions).not.toHaveBeenCalled();
     });
 });
+
+
+test('Solana QR mode exposes a frozen request, never navigates, and keeps one attempt locked', async () => {
+    const token = createSolanaStablecoinPayment('USDC', '1', 'devnet');
+    const open = vi.fn(); let now = 0;
+    const service = new TestSolanaPaymentService({ openWalletTransferRequest: open,
+        node: { findFinalizedSignatures: async () => [], getFinalizedTransaction: async () => null },
+        clock: { now: () => now, wait: async () => { now = 16 * 60 * 1000; } } });
+    const request = { asset: { ...token }, receipt: 'QR-INVOICE', delivery: 'qr' as const };
+    const attempt = service.startPayment(request);
+    request.asset.amount = '99';
+    await attempt;
+    await service.startPayment(request);
+    expect(open).not.toHaveBeenCalled();
+    const uri = service.getPaymentState().paymentRequestUri!;
+    expect(uri).toContain('amount=1&');
+    expect(uri).toContain('memo=QR-INVOICE');
+    expect(uri).toContain('reference=reference');
+    expect(service.getPaymentState()).toMatchObject({ phase: 'unresolved', busy: true, terminal: true });
+});

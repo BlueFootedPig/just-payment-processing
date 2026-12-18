@@ -1,3 +1,4 @@
+import PaymentQrCode from './PaymentQrCode';
 import * as React from 'react';
 import { PaymentReceipt } from '../../types/payment';
 import { DONATION_ACKNOWLEDGMENT } from '../../utils/donation';
@@ -35,6 +36,8 @@ export interface PaymentFormProps {
     status: string;
     onPay: () => void | Promise<void>;
     walletHint?: string;
+    onScanPay?: () => void | Promise<void>;
+    paymentRequestUri?: string;
     actionLabel?: string;
 }
 
@@ -74,11 +77,14 @@ export default function PaymentForm(p: PaymentFormProps) {
             <ReceiptPreview receipt={p.receipt} asset={p.asset} />
         </div>}
         <div role="status" aria-live="polite" aria-atomic="true" className={`payment-popup-status ${p.success ? 'success' : p.error ? 'error' : ''}`}>{p.status}</div>
+        {p.paymentRequestUri && !p.success && <PaymentQrCode uri={p.paymentRequestUri} network={p.networks.find(option => option.value === p.network)?.label || p.network} />}
         <div className="payment-popup-actions">
             {p.isDonation && <label className="payment-donation-acknowledgment">
                 <input type="checkbox" checked={p.acknowledged} disabled={locked} onChange={e => p.onAcknowledgedChange(e.target.checked)} />
                 <span>{DONATION_ACKNOWLEDGMENT}</span>
             </label>}
+            {p.onScanPay && <button type="button" className="payment-popup-button" onClick={p.onScanPay}
+                disabled={!p.asset || locked || (p.isDonation && (!p.acknowledged || !p.amountIsValid))}>Scan with phone wallet</button>}
             <button type="button" className="payment-popup-button" onClick={p.onPay}
                 disabled={!p.asset || locked || (p.isDonation && (!p.acknowledged || !p.amountIsValid))}>
                 {p.actionLabel || (p.busy ? 'Processing...' : p.isDonation ? `Donate ${p.donationAmount} ${p.asset?.symbol || ''}` : 'Complete Pay')}

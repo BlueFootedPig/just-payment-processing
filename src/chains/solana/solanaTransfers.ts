@@ -17,7 +17,7 @@ export function buildSolanaTransferRequest(recipient: string, asset: SolanaPayme
         amount: asset.amount,
         'spl-token': asset.mint,
         reference,
-        label: 'Just Payment Processing',
+        label: 'Just Payment',
         message: 'Stablecoin payment',
         memo
     });

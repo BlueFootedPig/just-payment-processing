@@ -56,13 +56,14 @@ export default function TransferPage() {
                     <label>Blockchain<select value={chain} onChange={event => setChain(event.target.value as TransferChain)}>
                         <option value="algorand">Algorand</option><option value="solana">Solana</option><option value="polygon">Polygon</option><option value="ethereum">Ethereum</option>
                     </select></label>
+                    <p className="transfer-help"><strong>Sending wallet:</strong> Choose and connect it after Review transfer. Its account supplies the source address; you do not enter it here.</p>
                     <label>Destination wallet<input required autoComplete="off" spellCheck={false} value={address} onChange={event => setAddress(event.target.value)} placeholder="Receiving address" /></label>
                     <label>Amount (USDC)<input required inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} /></label>
                     <button className="transfer-primary" type="submit">{live ? 'Review live transfer' : 'Review test transfer'}</button>
                 </fieldset>
                 {error && <p role="alert">{error}</p>}
             </form>
-            <p className="transfer-help">Connect your sending wallet in checkout. You approve the transfer in your wallet.</p>
+            <p className="transfer-help">Review transfer opens wallet checkout; it does not send funds. Connect your wallet there, or scan when supported, then approve in your wallet.</p>
             {chain === 'algorand' && <p className="transfer-help">USDC recipients must opt in to the asset. Your sender needs USDC and ALGO for fees.</p>}
             {active && !open && <div className="transfer-resume"><p>A checkout is in progress. Resume it to continue or inspect its status before starting another transfer.</p><button onClick={() => setOpen(true)}>Resume checkout</button></div>}
             {active && !open && !pending && <button type="button" onClick={() => { setConfiguration(undefined); setError(''); }}>Edit transfer</button>}

@@ -15,6 +15,7 @@ export interface SolanaNodeGateway {
 }
 export interface SolanaPaymentRequest {
     asset: SolanaPaymentAsset; receipt?: PaymentReceipt;
+    delivery?: 'wallet' | 'qr';
     donation?: boolean; donationAcknowledged?: boolean;
 }
 export interface SolanaPaymentRuntime {
@@ -53,9 +54,9 @@ export class SolanaPaymentService extends PaymentLifecycle<SolanaPaymentRequest,
             const memo = getSolanaReceiptMemo(request.receipt, recipient);
             if (new TextEncoder().encode(memo).length > 500) throw new Error('Use a shorter invoice or receipt reference for the on-chain memo.');
             const uri = buildSolanaTransferRequest(recipient, asset, this.paymentReference, memo);
-            this.openWalletTransferRequest(uri);
+            if (request.delivery !== 'qr') this.openWalletTransferRequest(uri);
             walletOpened = true;
-            this.updatePaymentState({ phase: 'confirming', status: 'Open the wallet and approve this payment. This page will verify final settlement automatically.' });
+            this.updatePaymentState({ phase: 'confirming', paymentRequestUri: request.delivery === 'qr' ? uri : undefined, status: request.delivery === 'qr' ? 'Scan with a Solana Pay-compatible wallet, check its network and approve. This page will verify final settlement automatically.' : 'Open the wallet and approve this payment. This page will verify final settlement automatically.' });
             const startedAt = this.clock.now();
             while (!this.isMonitoringStopped()) {
                 if (this.clock.now() - startedAt > 15 * 60 * 1000) {

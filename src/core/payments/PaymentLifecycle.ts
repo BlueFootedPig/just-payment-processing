@@ -8,6 +8,7 @@ export interface PaymentState<TResult> {
     terminal: boolean;
     transactionId?: string;
     payerAddress?: string;
+    paymentRequestUri?: string;
     result?: TResult;
 }
 export interface PaymentClock { now(): number; wait(milliseconds: number): Promise<void> }

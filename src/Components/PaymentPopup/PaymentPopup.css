@@ -341,3 +341,8 @@
 @media (prefers-reduced-motion: reduce) {
   .payment-popup-container * { transition: none !important; animation: none !important; }
 }
+
+.payment-qr { text-align: center; overflow-wrap: anywhere; color: var(--jp-text); }
+.payment-qr img { display: block; max-width: 100%; height: auto; margin: 12px auto; background: white; }
+.payment-qr a { color: var(--jp-accent); }
+.payment-qr p { font-size: .85rem; line-height: 1.5; }
