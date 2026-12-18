@@ -58,5 +58,6 @@ is disabled while a checkout is active so its appearance remains stable.
 The customization page clears any previous primary-color override when selecting
 a new preset, allowing the preset to display faithfully; a new custom color can
 then be chosen. Appearance query parameters never enable Live networks or supply
-payment destinations. The proposed JP logo artwork is a separate asset decision;
-this change previews the color system without installing a new logo.
+payment destinations. The warm leather demo uses the JP wallet logo alongside the color system.
+
+The warm leather demo now pairs the palette with the approved espresso JP, cognac transfer arrow and parchment wallet artwork at `/jp-wallet-leather.png`. This is demo-owned artwork; merchant logo overrides and library defaults remain independent.

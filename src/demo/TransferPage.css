@@ -32,3 +32,5 @@
 .transfer-site [role="alert"] { color: var(--jp-error); }
 .transfer-site button.transfer-primary:hover:not(:disabled) { filter: brightness(.94); }
 @media (max-width: 420px) { .transfer-site header { padding: 16px 20px; gap: 12px; flex-wrap: wrap; } .transfer-tools { gap: 12px; } }
+
+.transfer-brand-logo { display: block; width: clamp(150px, 35vw, 240px); height: auto; margin: -20px auto 4px; object-fit: contain; }

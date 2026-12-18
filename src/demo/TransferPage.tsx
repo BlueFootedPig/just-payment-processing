@@ -24,7 +24,7 @@ export default function TransferPage() {
     const startCheckout = (donation = false) => {
         try {
             const checkout = donation ? createDonationCheckout() : createTransferCheckout(address, chain, live, amount);
-            setConfiguration({ ...checkout, theme: { ...checkout.theme, preset: appearance } });
+            setConfiguration({ ...checkout, branding: appearance === 'leather' ? { ...checkout.branding, logoUrl: '/jp-wallet-leather.png' } : checkout.branding, theme: { ...checkout.theme, preset: appearance } });
             setError(''); setResult(undefined); setOpen(true);
         } catch (failure) { setError((failure as Error).message); }
     };
@@ -44,7 +44,7 @@ export default function TransferPage() {
             <button type="button" disabled={active} onClick={() => startCheckout(true)}>Donate</button>
         </div></header>
         <main>
-            <h1>Just Payment</h1><p>Craft the transaction. Submit it to the ledger.</p>
+            {appearance === 'leather' && <img className="transfer-brand-logo" src="/jp-wallet-leather.png" alt="JP wallet transfer logo" width={240} height={240} />}<h1>Just Payment</h1><p>Craft the transaction. Submit it to the ledger.</p>
             <form onSubmit={event => { event.preventDefault(); startCheckout(); }}>
                 <fieldset disabled={active}>
                     <legend>Network</legend>

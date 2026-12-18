@@ -8,7 +8,8 @@ import './BrandingPage.css';
 export default function BrandingPage() {
     const [branding, setBranding] = React.useState<CheckoutBranding>({ merchantName: 'Your shop' });
     const [theme, setTheme] = React.useState<CheckoutTheme>(() => ({ preset: getDemoAppearance(), corners: 'rounded', font: 'system' }));
-    const config = JSON.stringify({ branding, theme }, null, 2);
+    const previewBranding = theme.preset === 'leather' && !branding.logoUrl ? { ...branding, logoUrl: 'https://just-payment-processing.pages.dev/jp-wallet-leather.png' } : branding;
+    const config = JSON.stringify({ branding: previewBranding, theme }, null, 2);
     return <main className="branding-page">
         <header><h1>Make checkout feel like your shop</h1><p>Choose your look, then paste the settings into your checkout configuration.</p></header>
         <div className="branding-layout">
@@ -30,7 +31,7 @@ export default function BrandingPage() {
             </section>
             <section className="branding-preview" aria-label="Checkout preview">
                 <p>Appearance preview · no payment will be made</p>
-                <CheckoutFrame branding={branding} theme={theme} preview>
+                <CheckoutFrame branding={previewBranding} theme={theme} preview>
                     <div className="payment-popup-amount-display">5.00 USDC</div>
                     <div className="payment-popup-form-group"><span className="payment-popup-label">Network</span><div className="payment-popup-value">Polygon Mainnet</div></div>
                     <div className="payment-popup-form-group"><span className="payment-popup-label">Wallet</span><div className="payment-popup-value">Coinbase Wallet</div></div>
