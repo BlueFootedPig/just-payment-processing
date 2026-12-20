@@ -1,5 +1,16 @@
 # Just Payment
 
+## Release candidate: wallet testers start here
+
+**[Open the testnet-only RC website](https://just-payment-processing.pages.dev/rc/)** ·
+[Tester instructions](TESTER_GUIDE.md) · [Known limitations](RELEASE_NOTES.md) ·
+[Download RC 2.0.0-rc.1](https://github.com/BlueFootedPig/just-payment-processing/releases/tag/v2.0.0-rc.1)
+
+This tester website installs the frozen release package. Wallet combinations are
+awaiting real-world verification; use test tokens only. No private keys or seed
+phrases are requested. [Report a wallet result](https://github.com/BlueFootedPig/just-payment-processing/issues/new?template=wallet-test.yml).
+
+
 Just Payment facilitates direct wallet payments for businesses of any size. Customers pay directly from existing wallets on Algorand, Solana, Polygon, or Ethereum. Every confirmed payment returns a transaction reference and receipt; Algorand/Solana can also carry a public receipt reference on-chain.
 
 Created by **bluefootedpig** · [MIT license](LICENSE) · [Older v0.1.0 archive](https://github.com/BlueFootedPig/just-payment-processing/releases/tag/v0.1.0) · **[Donate to support development](DONATE.md)**
@@ -213,7 +224,7 @@ The confirmed record shows the payment and the receipt data attached to it. The 
 
 ## Download and install
 
-The last published package archive is `0.1.0`; this branch targets prerelease package version `2.0.0-rc.1`. Source is maintained at [BlueFootedPig/just-payment-processing](https://github.com/BlueFootedPig/just-payment-processing). A public npm listing is not assumed to exist yet.
+The current tester candidate is `2.0.0-rc.1`; `0.1.0` remains an older archive. Source is maintained at [BlueFootedPig/just-payment-processing](https://github.com/BlueFootedPig/just-payment-processing). A public npm listing is not assumed to exist yet.
 
 For application integrations, install a published, versioned GitHub release archive or a fixed release tag. Do not depend on `main` or another moving branch: those refs can change after you build. Prerelease consumers should pin the exact prerelease version. The repository is public, so consumers can still clone `main`; release guidance cannot hide that branch.
 

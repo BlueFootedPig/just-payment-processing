@@ -266,3 +266,15 @@ the chain adapter; it never manufactures a generic address-only payment code.
 Test both approval delivery methods, matching receiver/mint/amount/reference/memo,
 wrong-network wallets, rejection, close/reopen, timeout and duplicate clicks.
 Automated tests do not certify physical phone scans or funded payments.
+
+## Release candidate consumer boundary
+
+The tester website under `tester-site/` is an independent application that imports
+only the installed `just-payment-processing` package. It has no aliases to root
+source. `release/` stores the frozen archive, checksum and candidate metadata;
+CI installs it from the tester lockfile and verifies its bytes and headless entry.
+The build is staged at `/rc/` beside the source demo. Candidate fixes require a
+new version; ordinary main-branch changes do not rebuild or replace an already
+published archive. The website offers chain-owned test defaults only, collects
+receiver and network, and keeps optional test reports local until a tester shares
+them. Live networks, donation actions and seed entry are absent.

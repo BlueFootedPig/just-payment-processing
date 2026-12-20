@@ -19,7 +19,9 @@
   "style": "./dist/just-payment-processing.css",
   "files": [
     "dist",
-    "DONATE.md"
+    "DONATE.md",
+    "TESTER_GUIDE.md",
+    "RELEASE_NOTES.md"
   ],
   "exports": {
     ".": {
@@ -63,7 +65,8 @@
     "test": "vitest run",
     "prepack": "npm run build:lib",
     "pack:local": "npm pack",
-    "prepare": "npm run build:lib"
+    "prepare": "npm run build:lib",
+    "verify:rc": "node scripts/verify-rc-candidate.mjs"
   },
   "browserslist": {
     "production": [
@@ -93,5 +96,15 @@
     "vite": "^7.3.5",
     "vite-plugin-dts": "^5.1.2",
     "vitest": "^4.1.11"
+  },
+  "typesVersions": {
+    "*": {
+      "core": [
+        "dist/core.d.ts"
+      ],
+      "react": [
+        "dist/react.d.ts"
+      ]
+    }
   }
 }

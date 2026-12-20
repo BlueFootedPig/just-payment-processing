@@ -112,3 +112,14 @@ Automated tests do not certify physical phone scans or funded payments.
 Default theme checks cover implicit Warm leather, invalid-preset fallback,
 explicit blue selection and preset-first/user-override-last behavior for primary
 color, font and corners. Appearance changes do not change payment configuration.
+
+## Frozen RC consumer verification
+
+The `/rc/` website is built from `tester-site/`, which installs the committed
+release tarball through its own package.json and lockfile. `npm run verify:rc`
+checks SHA-256, package exports, declaration dependencies and installed file
+identity, then runs the installed core with no browser globals. The tester app
+must pass its own TypeScript and Vite build. This proves packaged consumption,
+not funded wallet or phone compatibility. Community results are collected through
+TESTER_GUIDE.md and the wallet-test issue form. The original source demo remains
+separate. Both the source revision and RC package identity are checked after deployment.

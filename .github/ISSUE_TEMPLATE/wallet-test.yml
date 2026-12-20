@@ -1,0 +1,53 @@
+name: RC wallet test result
+description: Report a testnet wallet success, failure or unsupported combination.
+title: "[Wallet test] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: "Thank you for testing Just Payment. Use test networks only. Never post seed phrases, private keys or credentials. Review addresses and screenshots before sharing."
+  - type: input
+    id: version
+    attributes:
+      label: Candidate version and package SHA
+      description: Copy from Package identity on the tester website.
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: Test network
+      options:
+        - Algorand TestNet
+        - Solana Devnet
+        - Polygon Amoy
+        - Ethereum Sepolia
+    validations:
+      required: true
+  - type: input
+    id: wallet
+    attributes:
+      label: Wallet, browser and device versions
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Outcome
+      options:
+        - Passed
+        - Failed
+        - Wallet/network unsupported
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Steps, expected behavior and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Test report, public transaction reference and screenshots
+      description: Attach the downloaded JSON report if available. Remove anything you do not want public.

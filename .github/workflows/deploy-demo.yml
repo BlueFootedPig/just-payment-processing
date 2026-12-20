@@ -35,6 +35,16 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm audit --audit-level=low
       - run: npm run build
+      - name: Install independent RC consumer from frozen package
+        run: npm ci --prefix tester-site
+      - name: Audit RC consumer dependencies
+        run: npm audit --prefix tester-site --audit-level=low
+      - name: Verify release package and headless consumer
+        run: npm run verify:rc
+      - name: Build independent RC tester website
+        run: npm run build --prefix tester-site
+      - name: Include RC tester website in publication
+        run: node scripts/stage-rc-test-site.mjs
       - name: Stamp the deployed payment revision
         run: node scripts/write-demo-deployment.mjs
       - name: Prepare isolated Pages project
