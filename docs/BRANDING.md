@@ -83,3 +83,18 @@ Use **Pay with crypto**, **Destination wallet**, **Continue to wallet** and
 **Scan with phone wallet** for the corresponding UI actions. Wallet approval
 and finalized settlement are separate stages; branding must not imply custody,
 insurance, refunds or validation of a merchant's business.
+
+## Browser and home-screen icon assets
+
+The approved simplified JP/wallet/arrow mark replaces the old blue-letter favicon.
+The supplied favicon.ico contains 16px, 32px and 48px entries; original supplied
+16px and 32px PNGs are retained for small browser rendering. The large supplied
+artwork was cleaned with image generation to remove edge debris and provide an
+opaque square ivory canvas. The selected result is saved as
+`public/jp-app-icon-master.png`; 180px Apple touch, 192px and 512px home-screen
+PNGs are deterministic downscaled exports of that master. The operating system
+can apply its own corner mask. These are ordinary icons, not maskable variants.
+
+HTML references the new favicons and Apple touch icon; the manifest references
+the 192px and 512px exports. The old blue SVG favicon is retired. The detailed
+transfer-page artwork and small provider-attribution SVG remain separate assets.
