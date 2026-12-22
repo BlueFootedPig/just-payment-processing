@@ -1,3 +1,4 @@
+import { usePaymentLocalization } from '../../localization/PaymentLocalization';
 import * as React from 'react';
 
 export interface SelectOption { value: string; label: string; disabled?: boolean }
@@ -6,6 +7,7 @@ export default function CheckoutSelect(props: {
     id: string; label: string; value: string; options: SelectOption[];
     onChange: (value: string) => void; disabled: boolean; changedTo?: string;
 }) {
+    const { t } = usePaymentLocalization();
     const noteId = `${props.id}-changed`;
     return <div className="payment-popup-form-group">
         <label className="payment-popup-label" htmlFor={props.id}>{props.label}</label>
@@ -17,6 +19,6 @@ export default function CheckoutSelect(props: {
             }}>
             {props.options.map(o => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>)}
         </select>
-        {props.changedTo && <span id={noteId} className="payment-selection-note" aria-live="polite">Changed to {props.changedTo}</span>}
+        {props.changedTo && <span id={noteId} className="payment-selection-note" aria-live="polite">{t('Changed to {value}', { value: props.changedTo })}</span>}
     </div>;
 }

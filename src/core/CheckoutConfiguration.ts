@@ -15,7 +15,7 @@ export interface CheckoutPaymentConfiguration {
     mode?: PaymentMode;
     donationDefaultAmount?: number | string;
 }
-export interface CheckoutAppearanceOptions { branding?: CheckoutBranding; theme?: CheckoutTheme }
+export interface CheckoutAppearanceOptions { branding?: CheckoutBranding; theme?: CheckoutTheme; /** Omit to detect browser language. */ locale?: string }
 export interface CheckoutWalletPreferenceOptions { rememberWallet?: boolean }
 export interface CheckoutCompletionCallbacks { onPaymentComplete?: (result: PaymentResult) => void }
 

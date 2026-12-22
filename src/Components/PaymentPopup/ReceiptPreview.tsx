@@ -1,3 +1,4 @@
+import { usePaymentLocalization } from '../../localization/PaymentLocalization';
 import React from 'react';
 import { PaymentReceipt, PaymentReceiptValue, ResolvedPaymentAsset } from '../../types/payment';
 
@@ -6,6 +7,7 @@ function text(value: PaymentReceiptValue | undefined): string {
 }
 
 export default function ReceiptPreview({ receipt, asset }: { receipt: PaymentReceipt; asset: Pick<ResolvedPaymentAsset, 'amount' | 'symbol'> }) {
+    const { t, amount } = usePaymentLocalization();
     let displayReceipt = receipt;
     if (typeof receipt === 'string') {
         try {
@@ -17,7 +19,7 @@ export default function ReceiptPreview({ receipt, asset }: { receipt: PaymentRec
     }
 
     if (typeof displayReceipt === 'string') {
-        return <div className="payment-popup-receipt" aria-label="Receipt Note">{displayReceipt}</div>;
+        return <div className="payment-popup-receipt" aria-label={t('Receipt Note')}>{displayReceipt}</div>;
     }
 
     const memo = text(displayReceipt.memo);
@@ -29,22 +31,22 @@ export default function ReceiptPreview({ receipt, asset }: { receipt: PaymentRec
     const subtotal = text(displayReceipt.subtotal);
 
     return (
-        <div className="payment-popup-receipt" aria-label="Receipt Note">
-            <div className="payment-receipt-total"><span>{isDonation ? 'Donation total' : 'Total to pay'}</span><strong>{asset.amount} {asset.symbol}</strong></div>
-            {!isDonation && showSalesTax && <div className="payment-receipt-summary"><span>Sales tax</span><span>{salesTax}</span></div>}
-            {!isDonation && subtotal !== '' && <div className="payment-receipt-summary"><span>Items subtotal</span><span>{subtotal}</span></div>}
+        <div className="payment-popup-receipt" aria-label={t('Receipt Note')}>
+            <div className="payment-receipt-total"><span>{t(isDonation ? 'Donation total' : 'Total to pay')}</span><strong>{amount(asset.amount)} {asset.symbol}</strong></div>
+            {!isDonation && showSalesTax && <div className="payment-receipt-summary"><span>{t('Sales tax')}</span><span>{amount(salesTax)}</span></div>}
+            {!isDonation && subtotal !== '' && <div className="payment-receipt-summary"><span>{t('Items subtotal')}</span><span>{amount(subtotal)}</span></div>}
             {memo && <p className="payment-receipt-memo">{memo}</p>}
-            {invoice && <p className="payment-receipt-invoice">Receipt {invoice}</p>}
+            {invoice && <p className="payment-receipt-invoice">{t('Receipt {invoice}', { invoice })}</p>}
             {!isDonation && items.length > 0 && (
                 <ul className="payment-receipt-items">
                     {items.map((item, index) => {
                         if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
-                        const description = text(item.description) || text(item.name) || 'Item';
+                        const description = text(item.description) || text(item.name) || t('Item');
                         const quantity = text(item.quantity);
                         return (
                             <li key={index}>
                                 <span>{quantity ? `${quantity} × ` : ''}{description}</span>
-                                <span>{text(item.total)}</span>
+                                <span>{amount(text(item.total))}</span>
                             </li>
                         );
                     })}

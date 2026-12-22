@@ -267,6 +267,29 @@ Test both approval delivery methods, matching receiver/mint/amount/reference/mem
 wrong-network wallets, rejection, close/reopen, timeout and duplicate clicks.
 Automated tests do not certify physical phone scans or funded payments.
 
+## Localization boundary
+
+`src/localization/locales.ts` owns supported language identifiers and pure locale
+resolution, and is available through the headless entry. React presentation uses
+`PaymentLocalizationProvider` and a typed message catalog. No chain service,
+transaction builder or payment observer depends on React or translation services.
+Each checkout owns its language selection. Precedence is a customer's current
+choice, merchant `locale`, an enclosing UI provider, then ordered browser
+preferences and English fallback. Server rendering starts in English unless a
+locale is supplied, avoiding browser globals during import or hydration mismatch.
+Changing locale does not change the checkout adapter key or frozen payment request.
+Language selectors remain usable during approval, while payment fields stay locked.
+
+Owned English lifecycle diagnostics are mapped to translated templates only at
+the presentation boundary; opaque external errors retain their original detail.
+Identifiers and merchant receipt content are never run through interpolation.
+Amounts use exact string/BigInt display formatting; locale decimal input is
+normalized without rounding and still passes existing domain amount validation.
+The UI never uses language or country to decide which assets are accepted.
+Catalog tests require complete translations and matching placeholders in all six
+non-English languages. Additional tests cover ordered detection, per-checkout
+isolation, safety warnings and switching language during approval.
+
 ## Release candidate consumer boundary
 
 The tester website under `tester-site/` is an independent application that imports

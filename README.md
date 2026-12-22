@@ -1,5 +1,39 @@
 # Just Payment
 
+## Languages
+
+Checkout, the transfer demo and the appearance preview support English, Spanish,
+Brazilian Portuguese, German, Simplified Chinese, Japanese and Korean. Omit
+`locale` to detect the browser's ordered language preferences, with English as
+the fallback. English covers `en-NG` too. Customers can change language in the
+checkout without restarting a payment. No location lookup or tracking is used.
+
+```tsx
+// Automatic browser detection:
+<PaymentPopup {...paymentOptions} isOpen={open} onClose={close} />
+// Optional initial language; customers can still change it:
+<PaymentPopup {...paymentOptions} locale="ja" isOpen={open} onClose={close} />
+// Equivalent configuration API:
+JustPayment.setConfigurationField('locale', 'pt-BR');
+```
+
+Supported locale identifiers: `en`, `es`, `pt-BR`, `de`, `zh-Hans`, `ja`, `ko`.
+Language, currency peg and accepted assets are independent settings. Amounts
+are formatted for display without floating-point conversion; decimal-comma input
+is normalized to the exact canonical amount. Input fields do not accept thousands
+grouping. Receipts and transaction payloads retain their original values.
+Merchant names, receipt contents, wallet/network names, addresses and token symbols
+are not automatically translated. External wallet dialogs control their own
+language; unknown provider diagnostics remain visible with a translated label.
+Translations should receive native-speaker review during testing.
+
+Custom React interfaces can import `PaymentLocalizationProvider`,
+`PaymentLanguageSelector` and `usePaymentLocalization` from
+`just-payment-processing/react`. Framework-neutral code can import
+`PAYMENT_LANGUAGES` and `resolvePaymentLocale` from `just-payment-processing/core`.
+The frozen `/rc/` tester remains tied to its published candidate until a new
+candidate is explicitly packaged; main-branch UI changes do not replace RC bytes.
+
 ## Release candidate: wallet testers start here
 
 **[Open the testnet-only RC website](https://just-payment-processing.pages.dev/rc/)** ·

@@ -1,9 +1,11 @@
+import { usePaymentLocalization } from '../../localization/PaymentLocalization';
 import React from 'react';
 
 /** Provider identity stays separate from the merchant's checkout branding. */
 export default function JustPaymentSignature() {
-    return <footer className="payment-brand-signature" aria-label="Checkout provider">
-        <span>Powered by </span>
+    const { t } = usePaymentLocalization();
+    return <footer className="payment-brand-signature" aria-label={t('Checkout provider')}>
+        <span>{t('Powered by ')}</span>
         <span className="payment-brand-wordmark">
             <svg className="payment-brand-mark" viewBox="0 0 68 46" aria-hidden="true" focusable="false">
                 <path fill="currentColor" d="M20 2h12l-6 27c-2 10-7 15-15 15C4 44 0 40 0 33l10-2c0 3 1 5 3 5 2 0 3-2 4-6zM38 2h13c10 0 17 6 17 15S61 31 50 31h-6l-3 13H29z" />

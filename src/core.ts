@@ -35,3 +35,6 @@ export type { PaymentTraceEvent, PaymentTraceSink, PaymentTraceContext } from '.
 
 export { CHECKOUT_THEME_PRESETS, DEFAULT_CHECKOUT_THEME_PRESET } from './core/checkoutTheme';
 export type { CheckoutThemePreset } from './core/checkoutTheme';
+
+export { PAYMENT_LANGUAGES, resolvePaymentLocale } from './localization/locales';
+export type { PaymentLocale } from './localization/locales';

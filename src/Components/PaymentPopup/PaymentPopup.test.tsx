@@ -6,6 +6,7 @@ import { PaymentAsset } from '../../types/payment';
 import { createPolygonStablecoinPayment } from '../../config/polygon';
 import { createEthereumStablecoinPayment } from '../../config/ethereum';
 import { within } from '@testing-library/react';
+import { WalletManager } from '@txnlab/use-wallet-react';
 
 vi.mock('@txnlab/use-wallet-react', () => ({
     WalletManager: vi.fn(),
@@ -53,6 +54,19 @@ const assets: PaymentAsset[] = [
         }
     }
 ];
+
+test('changing checkout language preserves chain selection and the wallet adapter instance', () => {
+    render(<PaymentPopup isOpen onClose={vi.fn()} locale="en"
+        merchantWalletAddress="PCOIWU4P4K2XZDNDN2C63W4CBRMFVU55STSS26LDUNQE4AKZEGPOULSQPE"
+        network="testnet" assets={assets} />);
+    const managerCalls = vi.mocked(WalletManager).mock.calls.length;
+    const assetValue = (screen.getByRole('combobox', { name: 'Asset' }) as HTMLSelectElement).value;
+    fireEvent.change(screen.getByRole('combobox', { name: 'Language' }), { target: { value: 'ja' } });
+    expect(screen.getByRole('dialog')).toHaveAttribute('lang', 'ja');
+    expect(screen.getByRole('heading', { name: '暗号資産で支払う' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: '資産' })).toHaveValue(assetValue);
+    expect(vi.mocked(WalletManager).mock.calls.length).toBe(managerCalls);
+});
 
 test('shows only assets supported by the active network', () => {
     render(
@@ -215,7 +229,10 @@ test('invalid and removed routes never become selectable fallback methods', () =
     expect(screen.queryByRole('option', { name: /Polygon/ })).not.toBeInTheDocument();
     view.rerender(<PaymentPopup {...multiProps} assets={[]} polygon={undefined} ethereum={{ ...ethereum, assets: [] }} />);
     expect(screen.getByText('No payment methods available.')).toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    // Language remains selectable even when no payment routes are available.
+    expect(screen.queryByRole('combobox', { name: 'Network' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Wallet' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Asset' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Continue to wallet' })).not.toBeInTheDocument();
 });
 

@@ -1,3 +1,5 @@
+import { PaymentLocalizationProvider, usePaymentLocalization, formatPaymentAmount } from '../../localization/PaymentLocalization';
+import type { PaymentLocale } from '../../localization/locales';
 import * as React from 'react';
 import './PaymentPopup.css';
 import { InitOptions } from '../../core/JustPaymentClient';
@@ -17,11 +19,11 @@ export interface PaymentPopupProps extends InitOptions {
 
 const optionValue = (route: string, id: string) => JSON.stringify([route, id]);
 
-function optionsFor(routes: PaymentRoute[], current: PaymentRoute, kind: 'wallets' | 'assets', donation: boolean): SelectOption[] {
+function optionsFor(routes: PaymentRoute[], current: PaymentRoute, kind: 'wallets' | 'assets', donation: boolean, locale: PaymentLocale): SelectOption[] {
     const options = (route: PaymentRoute): SelectOption[] => route[kind].map(choice => ({
         value: optionValue(route.id, choice.id),
         label: kind === 'assets'
-            ? choice.label + ('symbol' in choice ? (donation ? ' (' + choice.symbol + ')' : ' - ' + choice.amount + ' ' + choice.symbol) : '') + ' · ' + route.label
+            ? choice.label + ('symbol' in choice ? (donation ? ' (' + choice.symbol + ')' : ' - ' + formatPaymentAmount(choice.amount, locale) + ' ' + choice.symbol) : '') + ' · ' + route.label
             : choice.label + (route.id === current.id ? '' : ' · ' + route.label)
     }));
     const others = routes.filter(r => r.id !== current.id).flatMap(options);
@@ -29,6 +31,11 @@ function optionsFor(routes: PaymentRoute[], current: PaymentRoute, kind: 'wallet
 }
 
 export default function PaymentPopup(props: PaymentPopupProps) {
+    return <PaymentLocalizationProvider locale={props.locale}><LocalizedPaymentPopup {...props} /></PaymentLocalizationProvider>;
+}
+
+function LocalizedPaymentPopup(props: PaymentPopupProps) {
+    const { t, locale } = usePaymentLocalization();
     const [defaultPaymentChains] = React.useState(createPaymentChainCheckoutRegistry);
     const [frozen, setFrozen] = React.useState<{ checkout: InitOptions; paymentChains: PaymentChainCheckoutRegistry } | null>(null);
     const { paymentChains: suppliedPaymentChains, isOpen } = props;
@@ -98,7 +105,7 @@ export default function PaymentPopup(props: PaymentPopupProps) {
         </CheckoutFrame>
     </div> : null;
     const ChainCheckoutAdapter = route && paymentChains.getPaymentChainCheckoutAdapter(route.chain);
-    if (!route || !selection || !ChainCheckoutAdapter) return frame(<p role="status">No payment methods available.</p>);
+    if (!route || !selection || !ChainCheckoutAdapter) return frame(<p role="status">{t('No payment methods available.')}</p>);
     if (!props.isOpen && !frozen) return null;
 
     const renderForm = (model: PaymentFormProps) => <CheckoutControls model={model} reportState={reportState}>
@@ -107,9 +114,9 @@ export default function PaymentPopup(props: PaymentPopupProps) {
             chain={route.chain} onChainChange={chain => change('chain', routes.find(r => r.chain === chain)!.id)}
             networks={routes.filter(r => r.chain === route.chain).map(r => ({ value: r.id, label: r.label }))}
             network={route.id} onNetworkChange={value => change('network', value)}
-            wallets={optionsFor(routes, route, 'wallets', config.mode === 'donation')}
+            wallets={optionsFor(routes, route, 'wallets', config.mode === 'donation', locale).map(option => option.disabled ? { ...option, label: t('──── Other configured networks ────') } : option)}
             wallet={optionValue(route.id, selection.wallet)} onWalletChange={value => choose('wallet', value)}
-            assets={optionsFor(routes, route, 'assets', config.mode === 'donation')}
+            assets={optionsFor(routes, route, 'assets', config.mode === 'donation', locale).map(option => option.disabled ? { ...option, label: t('──── Other configured networks ────') } : option)}
             assetKey={optionValue(route.id, selection.asset)} onAssetChange={value => choose('asset', value)}
             highlights={highlights}
             onScanPay={model.onScanPay ? () => {

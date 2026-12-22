@@ -354,3 +354,27 @@
 .payment-qr img { display: block; max-width: 100%; height: auto; margin: 12px auto; background: white; }
 .payment-qr a { color: var(--jp-accent); }
 .payment-qr p { font-size: .85rem; line-height: 1.5; }
+.payment-language-selector {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin: .5rem 0 1rem;
+    font-size: .875rem;
+    color: var(--jp-text);
+}
+.payment-language-selector select {
+    max-width: 100%;
+    min-height: 2.5rem;
+    padding: .4rem .65rem;
+    border: 1px solid var(--jp-border, #8b7355);
+    border-radius: .4rem;
+    color: var(--jp-text);
+    background: var(--jp-surface);
+    font: inherit;
+}
+.payment-language-selector select:focus-visible {
+    outline: 2px solid var(--jp-primary);
+    outline-offset: 2px;
+}
