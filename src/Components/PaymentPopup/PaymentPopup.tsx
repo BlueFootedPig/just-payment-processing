@@ -1,5 +1,6 @@
 import { PaymentLocalizationProvider, usePaymentLocalization, formatPaymentAmount } from '../../localization/PaymentLocalization';
 import type { PaymentLocale } from '../../localization/locales';
+import type { CheckoutConfigurationInput } from '../../core/CheckoutConfiguration';
 import * as React from 'react';
 import './PaymentPopup.css';
 import { InitOptions } from '../../core/JustPaymentClient';
@@ -10,7 +11,7 @@ import CheckoutFrame from './CheckoutFrame';
 import { createPaymentChainCheckoutRegistry } from '../../chains/createPaymentChainCheckoutRegistry';
 import type { PaymentChainCheckoutRegistry } from './PaymentChainCheckoutRegistry';
 
-export interface PaymentPopupProps extends InitOptions {
+export interface PaymentPopupProps extends CheckoutConfigurationInput {
     onPaymentStateChange?: (state: { busy: boolean; success: boolean }) => void;
     paymentChains?: PaymentChainCheckoutRegistry;
     isOpen: boolean;
@@ -31,10 +32,10 @@ function optionsFor(routes: PaymentRoute[], current: PaymentRoute, kind: 'wallet
 }
 
 export default function PaymentPopup(props: PaymentPopupProps) {
-    return <PaymentLocalizationProvider locale={props.locale}><LocalizedPaymentPopup {...props} /></PaymentLocalizationProvider>;
+    return <PaymentLocalizationProvider locale={props.locale}><LocalizedPaymentPopup {...props} merchantWalletAddress={props.merchantWalletAddress ?? ''} /></PaymentLocalizationProvider>;
 }
 
-function LocalizedPaymentPopup(props: PaymentPopupProps) {
+function LocalizedPaymentPopup(props: PaymentPopupProps & { merchantWalletAddress: string }) {
     const { t, locale } = usePaymentLocalization();
     const [defaultPaymentChains] = React.useState(createPaymentChainCheckoutRegistry);
     const [frozen, setFrozen] = React.useState<{ checkout: InitOptions; paymentChains: PaymentChainCheckoutRegistry } | null>(null);
@@ -43,8 +44,8 @@ function LocalizedPaymentPopup(props: PaymentPopupProps) {
         const { paymentChains: registry, isOpen: open, onClose: close, onPaymentStateChange: stateChange, ...options } = props;
         return options;
     }, [props]);
-    const config = frozen?.checkout || checkoutOptions;
     const paymentChains = frozen?.paymentChains || suppliedPaymentChains || defaultPaymentChains;
+    const config = React.useMemo(() => paymentChains.resolveCheckoutConfiguration(frozen?.checkout || checkoutOptions), [paymentChains, frozen, checkoutOptions]);
     const routes = paymentChains.getConfiguredPaymentRoutes(config);
     const [selected, setSelected] = React.useState<PaymentSelection | undefined>(() => {
         const initial = paymentChains.getConfiguredPaymentRoutes(config);

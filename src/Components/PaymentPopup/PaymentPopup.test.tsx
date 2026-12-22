@@ -68,6 +68,19 @@ test('changing checkout language preserves chain selection and the wallet adapte
     expect(vi.mocked(WalletManager).mock.calls.length).toBe(managerCalls);
 });
 
+test('peg-and-wallet props need no placeholder merchant address and expose only configured combinations', () => {
+    render(<PaymentPopup isOpen onClose={vi.fn()} payments={[{ peg: 'EUR', amount: '70' }]}
+        wallets={[{ chain: 'algorand', address: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAY5HFKQ' },
+            { chain: 'solana', address: 'AH7PN9Xfo9coPzyfESCAHP2xb7TLhzU8pP4uAqGDiwME' }]} />);
+    const asset = screen.getByRole('combobox', { name: 'Asset' });
+    expect(within(asset).getByRole('option', { name: /Quantoz Euro.*70 EURQ/ })).toBeInTheDocument();
+    expect(within(asset).getByRole('option', { name: /Euro Coin.*70 EURC/ })).toBeInTheDocument();
+    expect(within(asset).queryByRole('option', { name: /USDC/ })).not.toBeInTheDocument();
+    fireEvent.change(asset, { target: { value: JSON.stringify(['solana:mainnet-beta', 'HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr']) } });
+    expect(screen.getByRole('combobox', { name: 'Chain' })).toHaveValue('solana');
+    expect(screen.getByText('AH7PN9Xfo9coPzyfESCAHP2xb7TLhzU8pP4uAqGDiwME')).toBeInTheDocument();
+});
+
 test('shows only assets supported by the active network', () => {
     render(
         <PaymentPopup

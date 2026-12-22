@@ -9,12 +9,14 @@ export interface PaymentChainResultMap {
 }
 export type PaymentChain = keyof PaymentChainResultMap;
 export type EthereumNetwork = 'mainnet' | 'sepolia';
-export type EthereumStablecoin = 'USDC' | 'USDS';
+export type EthereumStablecoin = 'USDC' | 'USDT' | 'USDS' | 'EURC' | 'EURQ' | 'EURCV' | 'BRZ' | 'JPYC';
 export type EvmWalletType = 'metamask' | 'coinbase' | 'rabby' | 'injected';
 
 export interface EthereumPaymentAsset {
     contract: string;
-    symbol: EthereumStablecoin;
+    symbol: EthereumStablecoin | (string & {});
+    /** Explicit merchant opt-in for an identifier outside the issuer default catalog. */
+    custom?: true;
     amount: string;
     decimals: number;
     name?: string;
@@ -36,11 +38,11 @@ export interface EthereumPaymentResult {
     chain: 'ethereum';
     network: EthereumNetwork;
     transaction: { chain: 'ethereum'; network: EthereumNetwork; id: string; label: string; logIndex: number };
-    asset: { chain: 'ethereum'; network: EthereumNetwork; id: string; symbol: EthereumStablecoin; name: string; amount: string; decimals: number };
+    asset: { chain: 'ethereum'; network: EthereumNetwork; id: string; symbol: string; name: string; amount: string; decimals: number };
     receipt: string;
 }
 export type PolygonNetwork = 'mainnet' | 'amoy';
-export type PolygonStablecoin = 'USDC' | 'USDT' | 'EURQ' | 'DAI';
+export type PolygonStablecoin = 'USDC' | 'USDT' | 'EURQ' | 'DAI' | 'BRZ' | 'JPYC';
 
 export interface EvmWalletProvider {
     request(args: { method: string; params?: unknown[] }): Promise<unknown>;
@@ -48,7 +50,8 @@ export interface EvmWalletProvider {
 
 export interface PolygonPaymentAsset {
     contract: string;
-    symbol: PolygonStablecoin;
+    symbol: PolygonStablecoin | (string & {});
+    custom?: true;
     amount: string;
     decimals: number;
     name?: string;
@@ -69,7 +72,7 @@ export interface PolygonPaymentResult {
     chain: 'polygon';
     network: PolygonNetwork;
     transaction: { chain: 'polygon'; network: PolygonNetwork; id: string; label: string; logIndex: number };
-    asset: { chain: 'polygon'; network: PolygonNetwork; id: string; symbol: PolygonStablecoin; name: string; amount: string; decimals: number };
+    asset: { chain: 'polygon'; network: PolygonNetwork; id: string; symbol: string; name: string; amount: string; decimals: number };
     receipt: string;
 }
 export type PaymentMode = 'payment' | 'donation';
@@ -111,12 +114,14 @@ export interface ResolvedPaymentAsset {
     name: string;
 }
 
+export type SolanaStablecoin = 'USDC' | 'USDT' | 'EURC' | 'EURCV' | 'BRZ';
 export interface SolanaPaymentAsset {
     /** Canonical mainnet mint, or a merchant-provided test mint when network is devnet. */
     mint: string;
-    symbol: 'USDC' | 'USDT';
+    symbol: SolanaStablecoin | (string & {});
+    custom?: true;
     amount: string;
-    decimals: 6;
+    decimals: number;
     name?: string;
 }
 
@@ -155,10 +160,10 @@ export interface SolanaPaymentAssetResult {
     chain: 'solana';
     network: SolanaNetwork;
     id: string;
-    symbol: 'USDC' | 'USDT';
+    symbol: string;
     name: string;
     amount: string;
-    decimals: 6;
+    decimals: number;
 }
 
 export interface AlgorandPaymentResult {

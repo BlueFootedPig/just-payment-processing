@@ -7,6 +7,8 @@ import { resolvePaymentAssets, toAtomicUnits } from '../../utils/paymentAssets';
 import { AlgorandWalletPreferences, emptyAlgorandWalletPreferences } from '../../core/payments/AlgorandWalletPreferences';
 import { isValidAddress } from 'algosdk';
 import { createAlgorandStablecoinPayment } from '../../config/stablecoins';
+import { ALGORAND_STABLECOINS } from './algorandStablecoins';
+import { selectAcceptedStablecoins, AcceptedPayment, ReceivingWallet, PaymentEnvironment } from '../../core/AcceptedPayments';
 
 export interface AlgorandCheckoutConfiguration {
     merchantWalletAddress: string;
@@ -21,6 +23,16 @@ export class AlgorandPaymentChain implements PaymentChainDefinition<AlgorandChec
     }
     readonly chainId = 'algorand' as const;
     readonly displayName = 'Algorand';
+
+    configureAcceptedPayments(payments: readonly AcceptedPayment[], wallet: ReceivingWallet, environment: PaymentEnvironment): Partial<InitOptions> {
+        if (!isValidAddress(wallet.address)) throw new Error('Enter a valid Algorand receiving address.');
+        const network = environment === 'testnet' ? 'testnet' : 'mainnet';
+        const catalog = Object.values(ALGORAND_STABLECOINS).filter(token => token.assetIds[network] !== undefined)
+            .map(token => ({ ...token.metadata, decimals: token.decimals, issuerSupported: true, defaultForPeg: true,
+                assetId: token.assetIds[network]! }));
+        return { merchantWalletAddress: wallet.address, network, assets: selectAcceptedStablecoins(catalog, payments)
+            .map(({ token, amount }) => ({ symbol: token.symbol, name: token.name, decimals: token.decimals, amount, assetIds: { [network]: token.assetId } })) };
+    }
 
     createTestCheckoutConfiguration(receiverAddress: string): InitOptions {
         if (!isValidAddress(receiverAddress)) throw new Error('Enter a valid Algorand receiving address.');

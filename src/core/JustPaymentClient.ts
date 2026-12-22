@@ -16,7 +16,7 @@ export class JustPaymentClient {
     private isOpen = false;
 
     constructor(private readonly renderer: JustPaymentRenderer,
-        private readonly paymentChains?: Pick<PaymentChainRegistry, 'createTestCheckoutConfiguration'>) { }
+        private readonly paymentChains?: Pick<PaymentChainRegistry, 'createTestCheckoutConfiguration'> & Partial<Pick<PaymentChainRegistry, 'resolveCheckoutConfiguration'>>) { }
 
     openTestCheckout(receiverAddress: string, chain: PaymentChain) {
         if (!this.paymentChains) throw new Error('This client has no test checkout configuration provider.');
@@ -77,6 +77,6 @@ export class JustPaymentClient {
     }
 
     private render() {
-        this.renderer.render(this.options, this.isOpen, () => this.close());
+        this.renderer.render(this.paymentChains?.resolveCheckoutConfiguration?.(this.options) ?? this.options, this.isOpen, () => this.close());
     }
 }

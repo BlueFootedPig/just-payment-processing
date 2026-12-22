@@ -21,3 +21,5 @@ export type { CheckoutThemePreset } from './core/checkoutTheme';
 export { PaymentLocalizationProvider, PaymentLanguageSelector, usePaymentLocalization, translatePaymentText, formatPaymentAmount } from './localization/PaymentLocalization';
 export { PAYMENT_LANGUAGES, resolvePaymentLocale } from './localization/locales';
 export type { PaymentLocale } from './localization/locales';
+
+export type { AcceptedPayment, ReceivingWallet, PaymentEnvironment, StablecoinDefinition } from './core/AcceptedPayments';

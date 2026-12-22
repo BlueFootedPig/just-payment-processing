@@ -2,6 +2,7 @@ import type { InitOptions } from './JustPaymentClient';
 import type { AlgorandNetwork, PaymentAsset, PaymentMode, PaymentReceipt, PaymentResult,
     SolanaCheckoutConfig, PolygonCheckoutConfig, EthereumCheckoutConfig } from '../types/payment';
 import type { CheckoutBranding, CheckoutTheme } from './checkoutTheme';
+import type { AcceptedPayment, ReceivingWallet, PaymentEnvironment } from './AcceptedPayments';
 
 /** Payment data, independent of appearance and completion callbacks. */
 export interface CheckoutPaymentConfiguration {
@@ -14,6 +15,10 @@ export interface CheckoutPaymentConfiguration {
     receipt?: PaymentReceipt;
     mode?: PaymentMode;
     donationDefaultAmount?: number | string;
+    payments?: AcceptedPayment[];
+    wallets?: ReceivingWallet[];
+    /** Simple configuration defaults to mainnet. Modules map testnet to their own network. */
+    environment?: PaymentEnvironment;
 }
 export interface CheckoutAppearanceOptions { branding?: CheckoutBranding; theme?: CheckoutTheme; /** Omit to detect browser language. */ locale?: string }
 export interface CheckoutWalletPreferenceOptions { rememberWallet?: boolean }

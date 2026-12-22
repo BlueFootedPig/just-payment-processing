@@ -1,25 +1,29 @@
 import { SolanaNetwork, SolanaPaymentAsset } from '../types/payment';
 import { SOLANA_STABLECOINS } from '../config/stablecoins';
 
-const MAINNET_TOKEN_REGISTRY: Record<string, { symbol: 'USDC' | 'USDT'; name: string }> = {
-    [SOLANA_STABLECOINS.USDC.mints['mainnet-beta']]: { symbol: 'USDC', name: SOLANA_STABLECOINS.USDC.name },
-    [SOLANA_STABLECOINS.USDT.mints['mainnet-beta']]: { symbol: 'USDT', name: SOLANA_STABLECOINS.USDT.name }
-};
-const DEVNET_USDC_MINT = SOLANA_STABLECOINS.USDC.mints.devnet;
-const MAINNET_MINTS = new Set(Object.keys(MAINNET_TOKEN_REGISTRY));
+type SolanaIssuerToken = typeof SOLANA_STABLECOINS[keyof typeof SOLANA_STABLECOINS];
+const MAINNET_TOKEN_REGISTRY = new Map<string, SolanaIssuerToken>(Object.values(SOLANA_STABLECOINS).map(token => [token.mints['mainnet-beta'], token]));
+const DEVNET_TOKEN_REGISTRY = new Map(Object.values(SOLANA_STABLECOINS).flatMap(token => {
+    const mint = (token.mints as Partial<Record<SolanaNetwork, string>>).devnet;
+    return mint ? [[mint, token] as const] : [];
+}));
+const MAINNET_MINTS = new Set<string>(MAINNET_TOKEN_REGISTRY.keys());
 export function resolveSolanaAsset(asset: SolanaPaymentAsset, network: SolanaNetwork): SolanaPaymentAsset | null {
-    if (!['mainnet-beta', 'devnet'].includes(network) || !['USDC', 'USDT'].includes(asset.symbol)) return null;
-    if (asset.decimals !== 6 || !isValidAmount(asset.amount) || !isValidSolanaAddress(asset.mint)) return null;
+    if (!['mainnet-beta', 'devnet'].includes(network)) return null;
+    if (!isValidAmount(asset.amount, asset.decimals) || !isValidSolanaAddress(asset.mint)) return null;
+
+    if (asset.custom === true) return { ...asset, name: asset.name || asset.symbol };
 
     if (network === 'mainnet-beta') {
-        const canonical = MAINNET_TOKEN_REGISTRY[asset.mint];
-        return canonical && canonical.symbol === asset.symbol
+        const canonical = MAINNET_TOKEN_REGISTRY.get(asset.mint);
+        return canonical && canonical.symbol === asset.symbol && canonical.decimals === asset.decimals
             ? { ...asset, name: canonical.name }
             : null;
     }
 
-    if (asset.mint === DEVNET_USDC_MINT && asset.symbol === 'USDC') {
-        return { ...asset, name: SOLANA_STABLECOINS.USDC.name };
+    const testToken = DEVNET_TOKEN_REGISTRY.get(asset.mint);
+    if (testToken) {
+        return asset.symbol === testToken.symbol && asset.decimals === testToken.decimals ? { ...asset, name: testToken.name } : null;
     }
 
     // Mainnet issuer mints are never accepted on Devnet. Other Devnet mints are
@@ -28,8 +32,12 @@ export function resolveSolanaAsset(asset: SolanaPaymentAsset, network: SolanaNet
     return { ...asset, name: asset.name || asset.symbol };
 }
 
-export function isValidAmount(value: string): boolean {
-    return /^(?:0|[1-9]\d*)(?:\.\d{1,6})?$/.test(value) && /[1-9]/.test(value.replace('.', ''));
+export function isValidAmount(value: string, decimals = 6): boolean {
+    if (typeof value !== 'string' || !Number.isInteger(decimals) || decimals < 0 || decimals > 18 || !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value)) return false;
+    const [whole, fraction = ''] = value.split('.');
+    if (fraction.length > decimals) return false;
+    const atomic = BigInt(whole + fraction.padEnd(decimals, '0'));
+    return atomic > BigInt(0) && atomic < BigInt(2) ** BigInt(64);
 }
 
 export function isValidSolanaAddress(address: string): boolean {

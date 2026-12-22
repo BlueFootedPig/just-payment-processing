@@ -21,7 +21,15 @@ export function resolvePolygonAssets(assets: PolygonPaymentAsset[], network: Pol
     if (network !== 'mainnet' && network !== 'amoy') return [];
     const seen = new Set<string>();
     return assets.flatMap(asset => {
-        const token = POLYGON_STABLECOINS[asset.symbol];
+        const token = Object.prototype.hasOwnProperty.call(POLYGON_STABLECOINS, asset.symbol) ? POLYGON_STABLECOINS[asset.symbol as keyof typeof POLYGON_STABLECOINS] : undefined;
+        if (asset.custom === true) {
+            if (!isEvmAddress(asset.contract)) return [];
+            const customKey = asset.contract.toLowerCase();
+            if (seen.has(customKey)) return [];
+            try { evmAtomicAmount(asset.amount, asset.decimals); } catch { return []; }
+            seen.add(customKey);
+            return [{ ...asset, name: asset.name || asset.symbol }];
+        }
         if (!token || !isEvmAddress(asset.contract) || asset.decimals !== token.decimals) return [];
         const key = asset.contract.toLowerCase();
         if (seen.has(key)) return [];

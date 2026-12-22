@@ -26,7 +26,7 @@ export function createSolanaPaymentResult(
             symbol: asset.symbol,
             name: asset.name || asset.symbol,
             amount: asset.amount,
-            decimals: 6
+            decimals: asset.decimals
         },
         receipt
     };

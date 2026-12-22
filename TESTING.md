@@ -123,3 +123,7 @@ must pass its own TypeScript and Vite build. This proves packaged consumption,
 not funded wallet or phone compatibility. Community results are collected through
 TESTER_GUIDE.md and the wallet-test issue form. The original source demo remains
 separate. Both the source revision and RC package identity are checked after deployment.
+
+## Peg configuration and issuer defaults
+
+`AcceptedPayments.test.ts` checks the USD/EUR/BRL/JPY intersection across configured chains, issuer-only defaults, explicit symbol/include/exclude settings, staged configuration, immutable snapshots, testnet mapping, duplicate wallets, conflicting prices, unsupported pegs and custom-token opt-in. Solana settlement tests use EURCV with two decimals and reject a six-decimal interpretation. React tests exercise the minimal props and automatic chain switching. The source transfer demo uses the new configuration. New asset deployment identifiers were checked against issuer sources; several decimals were verified through public chain RPC. Automated checks do not certify funded wallet approvals or Token-2022 support in every Solana Pay wallet.

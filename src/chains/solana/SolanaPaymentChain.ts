@@ -5,6 +5,8 @@ import type { PaymentChainDefinition, PaymentRoute, PaymentSelection } from '../
 import type { SolanaCheckoutConfig } from '../../types/payment';
 import { resolveSolanaAsset, isValidSolanaAddress } from '../../utils/solanaAssets';
 import { createSolanaStablecoinPayment } from '../../config/stablecoins';
+import { SOLANA_STABLECOINS } from './solanaStablecoins';
+import { selectAcceptedStablecoins, AcceptedPayment, ReceivingWallet, PaymentEnvironment } from '../../core/AcceptedPayments';
 
 export class SolanaPaymentChain implements PaymentChainDefinition<SolanaCheckoutConfig, SolanaPaymentRequest, SolanaPaymentRuntime> {
     createPaymentLifecycle(configuration: SolanaCheckoutConfig, runtime: SolanaPaymentRuntime = {}) {
@@ -12,6 +14,18 @@ export class SolanaPaymentChain implements PaymentChainDefinition<SolanaCheckout
     }
     readonly chainId = 'solana' as const;
     readonly displayName = 'Solana';
+
+    configureAcceptedPayments(payments: readonly AcceptedPayment[], wallet: ReceivingWallet, environment: PaymentEnvironment): Partial<InitOptions> {
+        if (!isValidSolanaAddress(wallet.address)) throw new Error('Enter a valid Solana receiving address.');
+        const network = environment === 'testnet' ? 'devnet' : 'mainnet-beta';
+        const catalog = Object.values(SOLANA_STABLECOINS).flatMap(token => {
+            const mint = (token.mints as Partial<Record<typeof network, string>>)[network];
+            return mint ? [{ ...token, mint, issuerSupported: true, defaultForPeg: true }] : [];
+        });
+        return { solana: { merchantWalletAddress: wallet.address, network,
+            assets: selectAcceptedStablecoins(catalog, payments).map(({ token, amount }) => ({
+                symbol: token.symbol, name: token.name, mint: token.mint, decimals: token.decimals, amount })) } };
+    }
 
     createTestCheckoutConfiguration(receiverAddress: string): InitOptions {
         if (!isValidSolanaAddress(receiverAddress)) throw new Error('Enter a valid Solana receiving address.');

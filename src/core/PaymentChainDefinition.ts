@@ -1,6 +1,7 @@
 import type { InitOptions } from './JustPaymentClient';
 import type { PaymentLifecycleContract } from './payments/PaymentLifecycle';
 import type { PaymentResult, PaymentChain } from '../types/payment';
+import type { AcceptedPayment, ReceivingWallet, PaymentEnvironment } from './AcceptedPayments';
 
 export interface PaymentOption { id: string; label: string }
 export interface PaymentWalletOption extends PaymentOption { }
@@ -30,6 +31,8 @@ export interface PaymentChainDefinition<TConfiguration = unknown, TRequest = nev
     readonly chainId: PaymentChain;
     readonly displayName: string;
     createTestCheckoutConfiguration?(receiverAddress: string): InitOptions;
+    /** Translate merchant intent into this module's own configuration and issuer-supported assets. */
+    configureAcceptedPayments?(payments: readonly AcceptedPayment[], wallet: ReceivingWallet, environment: PaymentEnvironment): Partial<InitOptions>;
     getConfiguredPaymentRoutes(checkout: InitOptions): PaymentRoute[];
     createPaymentConfiguration(checkout: InitOptions, route: PaymentRoute, selection: PaymentSelection): TConfiguration;
     /** Copy chain-owned configuration; keep live wallet providers by identity. */

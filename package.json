@@ -21,7 +21,8 @@
     "dist",
     "DONATE.md",
     "TESTER_GUIDE.md",
-    "RELEASE_NOTES.md"
+    "RELEASE_NOTES.md",
+    "docs/ACCEPTED_PAYMENTS.md"
   ],
   "exports": {
     ".": {

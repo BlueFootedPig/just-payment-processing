@@ -49,7 +49,7 @@ export default function SolanaPaymentAdapter(props: SolanaPaymentAdapterProps) {
 
     const configuredAsset = assets.find(asset => asset.mint === selectedMint) || assets[0];
     const selectedAsset = React.useMemo(() => configuredAsset && isDonation ? { ...configuredAsset, amount: donationAmount } : configuredAsset, [configuredAsset, isDonation, donationAmount]);
-    const donationAmountIsValid = !isDonation || (!!selectedAsset && isValidAmount(donationAmount));
+    const donationAmountIsValid = !isDonation || (!!selectedAsset && isValidAmount(donationAmount, selectedAsset.decimals));
     const receiptForPayment: PaymentReceipt = isDonation
         ? {
             ...(typeof props.receipt === 'object' ? props.receipt : props.receipt ? { memo: props.receipt } : {}),
@@ -58,7 +58,7 @@ export default function SolanaPaymentAdapter(props: SolanaPaymentAdapterProps) {
             total: String(selectedAsset?.amount ?? donationAmount),
             asset: selectedAsset?.symbol ?? '',
             assetId: selectedAsset?.mint ?? '',
-            decimals: 6,
+            decimals: selectedAsset?.decimals ?? 6,
             acknowledgment: DONATION_ACKNOWLEDGMENT,
             acknowledgedNoRefundOrGift: donationAcknowledged
         }

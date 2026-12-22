@@ -1,5 +1,27 @@
 # Just Payment
 
+## Simple payment configuration
+
+Specify payment alternatives and receiving wallets. Each chain module supplies
+its issuer-supported token identifiers, precision and network defaults:
+
+```ts
+JustPayment.init({
+  payments: [{ peg: 'USD', amount: '50.00' }, { peg: 'EUR', amount: '70.00' }],
+  wallets: [
+    { chain: 'algorand', address: algorandReceivingAddress },
+    { chain: 'solana', address: solanaReceivingAddress }
+  ]
+});
+```
+
+This uses mainnet. Add `environment: 'testnet'` for testing. React `PaymentPopup`
+accepts the same fields without a placeholder merchant address. Choose a specific
+asset with `{ asset: 'USDC', amount: '50' }`, or restrict a peg using `include` /
+`exclude`. Amounts are merchant-defined alternatives, not automatic FX conversions.
+Defaults require current issuer support; bridged or deprecated versions are not
+inferred. [Supported assets, issuer policy and custom-token examples](docs/ACCEPTED_PAYMENTS.md).
+
 ## Languages
 
 Checkout, the transfer demo and the appearance preview support English, Spanish,
@@ -433,7 +455,7 @@ Configure Solana independently from Algorand. The merchant supplies the amount f
 />
 ```
 
-Solana USDC uses Circle's published Mainnet and Devnet mints. Solana USDT is configured for Mainnet; no issuer-backed USDT Devnet mint is included. To test another token on Devnet, pass its test mint as the `mint` for an accepted symbol such as USDT and provide its merchant-facing name. Devnet assets are test tokens with no real-world value. Mainnet checkout accepts only the canonical USDC and USDT mints, and rejects those Mainnet mints when configured for Devnet.
+Solana USDC and EURC use Circle's published Mainnet and Devnet mints. USDT, EURCV and BRZ are Mainnet-only in the bundled catalog. See the [current asset matrix and precision rules](docs/ACCEPTED_PAYMENTS.md). Custom Mainnet mints require explicit `custom: true`; a matching ticker alone never makes an unknown mint a default. Devnet assets have no financial value.
 
 The helper `createSolanaStablecoinPayment('USDC', '5.00', 'devnet')` selects the published Devnet USDC mint. For a merchant-controlled USDT test token, pass its test mint as the fourth argument. `createAlgorandStablecoinPayment('EURQ', '5.00', { testnet: YOUR_TEST_ASA_ID })` similarly adds a merchant-controlled Algorand test ASA ID. Set the selected network explicitly and use the wallet on that same network; the Solana Devnet payment link must be opened with a wallet switched to Devnet.
 
@@ -727,7 +749,7 @@ const solanaStablecoins = [
 
 The browser controller accepts the same optional `solana` object in `JustPayment.init()` and `configure()`. Existing Algorand-only runtime configuration remains supported. Since this 2.0 API adds Solana results to `PaymentResult`, TypeScript integrations that assume every result is Algorand should narrow on `result.chain`. Each `assets` array is the merchant's price list for that chain: configure one supported token or several, and supply the exact amount to charge in each token. For example, the merchant can offer `5.00` USDC or `7.00` EURQ on Algorand. The selected option and checkout total show the supplied token amount. The `receipt.currency` field describes the merchant's order/invoice metadata; it does not filter payment choices or trigger conversion. This module performs no exchange-rate or market-price lookup.
 
-Algorand USDC uses Circle's TestNet/MainNet ASA identifiers. EURQ is the issuer-listed Algorand asset (ASA 2768422954), MainNet only, with six decimals. Solana accepts only native Circle USDC (mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`) and Tether USDT (mint `Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB`), both with six decimals. Matching a ticker without its canonical identifier is rejected. The optional Solana configuration is not included in the demo by default. EURQ is disabled by default in the metadata registry; include it explicitly in the merchant price list when you have validated its receiving wallet and merchant flow.
+Algorand USDC uses Circle's published identifiers; Quantoz EURQ (ASA 2768422954) and USDQ (ASA 2768603795) are Mainnet-only defaults when their peg is requested. Solana's reviewed issuer catalog now includes USDC, USDT, EURC, EURCV and BRZ, each with its own identifier and decimals. No method is enabled until the merchant supplies a receiving wallet and payment option. See the [issuer policy](docs/ACCEPTED_PAYMENTS.md).
 
 Solana support currently targets Mainnet Beta. The payer wallet must support Solana Pay and have SOL for fees; creating a receiving token account may also require rent. The browser uses the public MainNet RPC unless `rpcUrl` is supplied, so a merchant can provide a suitable RPC endpoint. RPC polling can be rate limited or temporarily unavailable. A timeout does not prove that a transaction failed: inspect the wallet and chain before asking a customer to pay again. Merchants must independently verify the transaction and deduplicate the chain/network/transaction ID before fulfilling an order. This frontend does not provide an invoice database or server-side reconciliation.
 
@@ -766,7 +788,7 @@ JustPayment.init({
 
 The amounts above are independent merchant prices, not exchange-rate equivalents. Use decimal strings, including for DAI's 18 decimal places. One configured token is sufficient. Existing Algorand and Solana settings continue to work without a Polygon configuration. Consumers of `PaymentResult` should narrow on `result.chain`, which now also includes `polygon`.
 
-### Supported Mainnet contracts
+### Earlier explicit Mainnet contract examples
 
 | Configuration symbol | Checkout asset | Decimals | Contract |
 | --- | --- | --- | --- |
@@ -775,7 +797,7 @@ The amounts above are independent merchant prices, not exchange-rate equivalents
 | EURQ | Quantoz Euro | 6 | `0xd571edb2ef29df10fcd6200fd6d0ed2389983db3` |
 | DAI | Dai (Polygon PoS bridged) | 18 | `0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063` |
 
-Identifiers were checked on December 4, 2026 against [Circle](https://developers.circle.com/stablecoins/usdc-contract-addresses), [USDT0](https://docs.usdt0.to/technical-documentation/deployments), [Quantoz](https://www.quantoz.com/tokens/), and [Polygon's token mapping](https://docs.polygon.technology/pos/reference/mapped-tokens). Decimals were also read from these Mainnet contracts. Polygon's canonical USDT contract was upgraded to USDT0; the configuration key remains `USDT`, with `USDT0` shown in the asset name. DAI is explicitly identified as PoS bridged. Mainnet accepts only these contract/symbol/decimal combinations, not arbitrary ticker matches. All four require explicit inclusion in the merchant's price list.
+These earlier explicit-contract examples remain compatible. The [current issuer-default matrix](docs/ACCEPTED_PAYMENTS.md) also includes BRZ and JPYC. Polygon's USDT0 helper retains the `USDT` key, and DAI is labeled PoS bridged; neither enters the issuer-native peg defaults. Noncanonical Mainnet contracts require explicit `custom: true`; token symbols alone never establish identity.
 
 ### Amoy test mode
 
@@ -896,7 +918,7 @@ const ethereum = {
 // Pass ethereum to PaymentPopup or JustPayment.init.
 ```
 
-Ethereum supports configured USDC and USDS on Mainnet. Sepolia bundles test USDC; other test tokens require an explicit supported test contract. ETH pays gas. EVM payments use direct token transfers without allowance approvals. Before sending, checkout checks the RPC chain, wallet chain, selected account, and token decimals. Completion checks the finalized transfer against the expected sender, recipient, contract, and amount. Algorand also verifies the signed transaction matches the requested transaction before submitting it.
+Ethereum's reviewed catalog includes USDC, USDT, USDS, EURC, EURQ, EURCV, BRZ and JPYC. Sepolia includes issuer-published USDC and EURC test deployments. See the [current matrix and custom-token policy](docs/ACCEPTED_PAYMENTS.md). ETH pays gas. EVM payments use direct token transfers without allowance approvals. Before sending, checkout checks the RPC chain, wallet chain, selected account and token decimals. Completion checks the finalized transfer against the expected sender, recipient, contract and amount. Algorand also checks that the signed transaction matches the request before submitting it.
 
 Choices and order details are held fixed during signing/submission/confirmation. Ambiguous submissions stay locked to discourage duplicate payments. A fresh page cannot recover that state: inspect the wallet and blockchain before retrying. Merchant-side verification and transaction deduplication remain necessary before fulfillment.
 

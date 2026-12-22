@@ -6,6 +6,8 @@ import { resolveEthereumAssets } from '../../utils/ethereumPayment';
 import { EvmPaymentChain } from '../evm/EvmPaymentChain';
 import { createEthereumStablecoinPayment } from '../../config/ethereum';
 import { isEvmAddress } from '../../utils/evmPayment';
+import { ETHEREUM_STABLECOINS } from './ethereumConfiguration';
+import { selectAcceptedStablecoins, AcceptedPayment, ReceivingWallet, PaymentEnvironment } from '../../core/AcceptedPayments';
 
 export class EthereumPaymentChain extends EvmPaymentChain<EthereumPaymentAsset, EthereumCheckoutConfig> {
     createPaymentLifecycle(configuration: EthereumCheckoutConfig, wallet: EvmWalletType = 'metamask') {
@@ -13,6 +15,18 @@ export class EthereumPaymentChain extends EvmPaymentChain<EthereumPaymentAsset, 
     }
     readonly chainId = 'ethereum' as const;
     readonly displayName = 'Ethereum';
+
+    configureAcceptedPayments(payments: readonly AcceptedPayment[], wallet: ReceivingWallet, environment: PaymentEnvironment): Partial<InitOptions> {
+        if (!isEvmAddress(wallet.address)) throw new Error('Enter a valid Ethereum receiving address.');
+        const network = environment === 'testnet' ? 'sepolia' : 'mainnet';
+        const catalog = Object.entries(ETHEREUM_STABLECOINS).flatMap(([symbol, token]) => {
+            const contract = token.contracts[network];
+            return contract ? [{ ...token, symbol, contract, issuerSupported: true, defaultForPeg: true }] : [];
+        });
+        return { ethereum: { merchantWalletAddress: wallet.address, network,
+            assets: selectAcceptedStablecoins(catalog, payments).map(({ token, amount }) => ({
+                symbol: token.symbol, name: token.name, contract: token.contract, decimals: token.decimals, amount })) } };
+    }
 
     createTestCheckoutConfiguration(receiverAddress: string): InitOptions {
         if (!isEvmAddress(receiverAddress)) throw new Error('Enter a valid Ethereum receiving address.');

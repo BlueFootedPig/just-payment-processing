@@ -34,10 +34,10 @@ export function getSolanaReceiptMemo(receipt: PaymentReceipt | undefined, fallba
     return 'JPP-' + fallback.slice(0, 8);
 }
 
-function toAtomicUnits(value: string): string {
-    if (!isValidAmount(value)) throw new Error('Invalid token amount.');
+function toAtomicUnits(value: string, decimals: number): string {
+    if (!isValidAmount(value, decimals)) throw new Error('Invalid token amount.');
     const parts = value.split('.');
-    return normalizeInteger(parts[0] + (parts[1] || '').padEnd(6, '0'));
+    return normalizeInteger(parts[0] + (parts[1] || '').padEnd(decimals, '0'));
 }
 
 export function isExpectedSolanaPayment(
@@ -56,7 +56,7 @@ export function isExpectedSolanaPayment(
 
     const before = transaction.meta.preTokenBalances || [];
     const after = transaction.meta.postTokenBalances || [];
-    const expected = toAtomicUnits(asset.amount);
+    const expected = toAtomicUnits(asset.amount, asset.decimals);
     return after.some(post => {
         if (post.mint !== asset.mint || post.owner !== recipient || post.uiTokenAmount.decimals !== asset.decimals) return false;
         const pre = before.find(item => item.accountIndex === post.accountIndex);

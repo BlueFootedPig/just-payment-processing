@@ -1,5 +1,34 @@
 # Just Payment architecture and conventions
 
+## Accepted payments and issuer defaults
+
+`payments` (peg/asset plus exact amount) and `wallets` (chain plus receiving
+address) are the simple merchant configuration. `PaymentChainRegistry` delegates
+expansion to each chain's `configureAcceptedPayments` method. It has no currency
+or token switch statement. Modules own network mapping, identifiers, decimals,
+issuer sources and default eligibility. `src/config/*` retains compatibility
+exports; the actual catalogs live under `src/chains/<chain>/`.
+
+The pure `selectAcceptedStablecoins` helper applies amount precision and
+include/exclude rules to a chain's reviewed catalog. It is not an injected
+token resolver, external discovery service or protocol pipeline. Adding a chain
+means implementing this domain boundary inside that module and registering it
+with its existing checkout adapter.
+
+Only currently issuer-supported deployments qualify as defaults. Bridged,
+deprecated, wrapped or ticker-matched assets require explicit merchant opt-in.
+Do not infer support from an explorer or exchange listing. Record issuer sources,
+verify network-specific identifiers and decimals, and update policy/tests when
+support changes. See [accepted payments policy](ACCEPTED_PAYMENTS.md).
+
+Normalization rejects duplicate recipients, conflicting prices, unsupported
+payment entries and overlapping simple/advanced settings for the same chain.
+Staged field-by-field configuration enables no routes until ready. The resolved
+configuration feeds the existing lifecycle and snapshot boundary, preserving
+provider identity and immutable selected amounts. No FX conversion, reserve
+attestation or language-based asset selection is introduced. Custom EVM/Solana
+identifiers require `custom: true`; they never enter automatic peg defaults.
+
 Just Payment is the product name; `just-payment-processing` remains the package
 and repository name. It is a browser checkout module for merchants of any size,
 not a custodial wallet or a required hosted payment service. Algorand, Solana,
