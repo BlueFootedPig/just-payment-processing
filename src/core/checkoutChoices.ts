@@ -35,6 +35,6 @@ export function selectPaymentOption(routes: PaymentRoute[], current: PaymentSele
     if (field !== 'wallet' && (selection.wallet !== current.wallet || route.id !== old.id))
         highlights.wallet = route.wallets.find(w => w.id === selection.wallet)!.label;
     if (field !== 'asset' && (selection.asset !== current.asset || route.id !== old.id))
-        highlights.asset = `${route.assets.find(a => a.id === selection.asset)!.symbol} · ${route.label}`;
+        highlights.asset = `${route.assets.find(a => a.id === selection.asset)!.symbol} · ${route.chainLabel}`;
     return { selection, highlights };
 }

@@ -41,11 +41,11 @@ function LocalizedBrandingPage() {
                 <p>{t("Appearance preview · no payment will be made")}</p>
                 <CheckoutFrame branding={previewBranding} theme={theme} preview>
                     <div className="payment-popup-amount-display">{displayAmount('5.00')} USDC</div>
-                    <div className="payment-popup-form-group"><span className="payment-popup-label">{t("Network")}</span><div className="payment-popup-value">Polygon Mainnet</div></div>
+                    <div className="payment-popup-form-group"><span className="payment-popup-label">{t("Chain")}</span><div className="payment-popup-value">Polygon PoS</div></div>
                     <div className="payment-popup-form-group"><span className="payment-popup-label">{t("Wallet")}</span><div className="payment-popup-value">Coinbase Wallet</div></div>
                     <div className="payment-popup-receipt"><div className="payment-receipt-total"><span>{t("Total to pay")}</span><strong>{displayAmount('5.00')} USDC</strong></div>{t('Order #{invoice}', { invoice: '1001' })}</div>
                     <button type="button" className="payment-popup-button" aria-disabled="true">{t('Pay {amount} {symbol} · Preview', { amount: displayAmount('5.00'), symbol: 'USDC' })}</button>
-                    <p className="payment-selection-note">{t('Changed to {value}', { value: 'Polygon Mainnet' })}</p>
+                    <p className="payment-selection-note">{t('Changed to {value}', { value: 'Polygon PoS' })}</p>
                 </CheckoutFrame>
             </section>
         </div>

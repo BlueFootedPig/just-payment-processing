@@ -330,3 +330,7 @@ new version; ordinary main-branch changes do not rebuild or replace an already
 published archive. The website offers chain-owned test defaults only, collects
 receiver and network, and keeps optional test reports local until a tester shares
 them. Live networks, donation actions and seed entry are absent.
+
+## Customer checkout labels
+
+The checkout shows Chain, Wallet and Asset, with chain-only asset/wallet labels and no network selector or Donation mode badge. The merchant fixes one network per chain; ambiguous multi-network configurations cannot proceed. Network identifiers remain in protocol requests, verification and relevant QR/transaction diagnostics. Donation consent and totals remain visible. The transfer demo keeps its live/test setup controls for testing.

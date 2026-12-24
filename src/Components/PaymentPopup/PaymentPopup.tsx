@@ -24,11 +24,11 @@ function optionsFor(routes: PaymentRoute[], current: PaymentRoute, kind: 'wallet
     const options = (route: PaymentRoute): SelectOption[] => route[kind].map(choice => ({
         value: optionValue(route.id, choice.id),
         label: kind === 'assets'
-            ? choice.label + ('symbol' in choice ? (donation ? ' (' + choice.symbol + ')' : ' - ' + formatPaymentAmount(choice.amount, locale) + ' ' + choice.symbol) : '') + ' · ' + route.label
-            : choice.label + (route.id === current.id ? '' : ' · ' + route.label)
+            ? choice.label.replace(/\s+\(test\)$/, '') + ('symbol' in choice ? (donation ? ' (' + choice.symbol + ')' : ' - ' + formatPaymentAmount(choice.amount, locale) + ' ' + choice.symbol) : '') + ' · ' + route.chainLabel
+            : choice.label + (route.id === current.id ? '' : ' · ' + route.chainLabel)
     }));
     const others = routes.filter(r => r.id !== current.id).flatMap(options);
-    return [...options(current), ...(others.length ? [{ value: '__other__', label: '──── Other configured networks ────', disabled: true }, ...others] : [])];
+    return [...options(current), ...(others.length ? [{ value: '__other__', label: '──── Other configured chains ────', disabled: true }, ...others] : [])];
 }
 
 export default function PaymentPopup(props: PaymentPopupProps) {
@@ -106,6 +106,9 @@ function LocalizedPaymentPopup(props: PaymentPopupProps & { merchantWalletAddres
         </CheckoutFrame>
     </div> : null;
     const ChainCheckoutAdapter = route && paymentChains.getPaymentChainCheckoutAdapter(route.chain);
+    if (routes.some(candidate => routes.some(other => candidate.chain === other.chain && candidate.network !== other.network))) {
+        return frame(<p role="status">{t('Configure one network per chain for checkout.')}</p>);
+    }
     if (!route || !selection || !ChainCheckoutAdapter) return frame(<p role="status">{t('No payment methods available.')}</p>);
     if (!props.isOpen && !frozen) return null;
 
@@ -115,9 +118,9 @@ function LocalizedPaymentPopup(props: PaymentPopupProps & { merchantWalletAddres
             chain={route.chain} onChainChange={chain => change('chain', routes.find(r => r.chain === chain)!.id)}
             networks={routes.filter(r => r.chain === route.chain).map(r => ({ value: r.id, label: r.label }))}
             network={route.id} onNetworkChange={value => change('network', value)}
-            wallets={optionsFor(routes, route, 'wallets', config.mode === 'donation', locale).map(option => option.disabled ? { ...option, label: t('──── Other configured networks ────') } : option)}
+            wallets={optionsFor(routes, route, 'wallets', config.mode === 'donation', locale).map(option => option.disabled ? { ...option, label: t('──── Other configured chains ────') } : option)}
             wallet={optionValue(route.id, selection.wallet)} onWalletChange={value => choose('wallet', value)}
-            assets={optionsFor(routes, route, 'assets', config.mode === 'donation', locale).map(option => option.disabled ? { ...option, label: t('──── Other configured networks ────') } : option)}
+            assets={optionsFor(routes, route, 'assets', config.mode === 'donation', locale).map(option => option.disabled ? { ...option, label: t('──── Other configured chains ────') } : option)}
             assetKey={optionValue(route.id, selection.asset)} onAssetChange={value => choose('asset', value)}
             highlights={highlights}
             onScanPay={model.onScanPay ? () => {

@@ -52,8 +52,6 @@ export default function PaymentForm(p: PaymentFormProps) {
         {p.chains && <CheckoutSelect id={`just-payment-blockchain-${checkoutId}`} label={t('Chain')} value={p.chain || ''}
             options={p.chains} onChange={p.onChainChange!} disabled={locked} changedTo={p.highlights?.chain} />}
         <div className="payment-popup-form-row">
-            <CheckoutSelect id={`just-payment-chain-${checkoutId}`} label={t('Network')} value={p.network} options={p.networks}
-                onChange={p.onNetworkChange} disabled={locked} changedTo={p.highlights?.network} />
             <CheckoutSelect id={`just-payment-wallet-${checkoutId}`} label={t('Wallet')} value={p.wallet} options={p.wallets}
                 onChange={p.onWalletChange} disabled={locked} changedTo={p.highlights?.wallet} />
         </div>

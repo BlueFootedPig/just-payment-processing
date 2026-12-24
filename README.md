@@ -413,7 +413,7 @@ const assets = [{
 
 These Algorand USDC IDs are published by [Circle](https://www.circle.com/multi-chain-usdc/algorand). Asset IDs identify tokens on a specific network; matching a token's name or symbol is not sufficient verification.
 
-An asset without an ID for the selected network is hidden. If `network` is omitted, checkout derives the selectable networks from the accepted asset list and wallet preferences. For a TestNet-only integration, set `network: 'testnet'` and supply only TestNet IDs. Algorand USDC has an included TestNet ID; EURQ and USDQ are MainNet-only in the built-in registry. For a merchant-deployed test ASA, supply its TestNet ID in `assetIds.testnet`.
+An asset without an ID for the selected network is hidden. The customer checkout has no network selector. Configure one network per chain; if an advanced Algorand asset list contains both TestNet and MainNet IDs, set `network` explicitly. For a TestNet-only integration, set `network: 'testnet'` and supply only TestNet IDs. Algorand USDC has an included TestNet ID; EURQ and USDQ are MainNet-only in the built-in registry. For a merchant-deployed test ASA, supply its TestNet ID in `assetIds.testnet`.
 
 ALGO uses asset ID `0` and six decimals:
 

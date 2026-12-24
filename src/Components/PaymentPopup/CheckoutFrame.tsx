@@ -20,7 +20,6 @@ export default function CheckoutFrame({ branding, theme, donation, onClose, chil
         <div className="payment-popup-header">
             {logo && <img key={logo} className="payment-popup-logo" src={logo} alt={name ? t('{name} logo', { name }) : t('Merchant logo')}
                 referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; }} />}
-            {donation && <span className="payment-donation-badge">{t('Donation mode')}</span>}
             {name && <div className="payment-merchant-name">{name}</div>}
             <h2 id={titleId} className="payment-popup-title">{t(donation ? 'Make a donation' : 'Pay with crypto')}</h2>
         </div>

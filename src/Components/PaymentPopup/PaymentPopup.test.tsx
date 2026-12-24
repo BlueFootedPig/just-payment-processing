@@ -92,7 +92,8 @@ test('shows only assets supported by the active network', () => {
         />
     );
 
-    expect(screen.getByText('Algorand MainNet')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Network' })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /USDC.*Algorand/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /usdc/i })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /dedigitalrights/i })).not.toBeInTheDocument();
 });
@@ -127,8 +128,8 @@ test('shows a readable receipt with the total first and no internal metadata', (
     expect(receipt).not.toHaveTextContent('{');
 });
 
-test('shows chain selection inside the popup', () => {
-    render(
+test('requires a fixed merchant network instead of exposing ambiguous network choices', () => {
+    const view = render(
         <PaymentPopup
             isOpen
             onClose={vi.fn()}
@@ -137,9 +138,12 @@ test('shows chain selection inside the popup', () => {
         />
     );
 
+    expect(screen.getByRole('status')).toHaveTextContent('Configure one network per chain for checkout.');
+    expect(screen.queryByRole('button', { name: 'Continue to wallet' })).not.toBeInTheDocument();
+    view.rerender(<PaymentPopup isOpen onClose={vi.fn()} network="testnet"
+        merchantWalletAddress="PCOIWU4P4K2XZDNDN2C63W4CBRMFVU55STSS26LDUNQE4AKZEGPOULSQPE" assets={assets} />);
     expect(screen.getByLabelText('Chain')).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Algorand TestNet' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Algorand MainNet' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Network' })).not.toBeInTheDocument();
 });
 
 test('keeps wallet connection joined to the final pay action', () => {
@@ -200,6 +204,18 @@ const ethereum = { network: 'sepolia' as const, merchantWalletAddress: evmRecipi
 const multiProps = { isOpen: true, onClose: vi.fn(), network: 'testnet' as const,
     merchantWalletAddress: 'VJVQKGORMMHVVA2W3OEODQTRNY6YQ73MRZYUYJVT3YHO3C6VVJK7YHQLBM', assets, polygon, ethereum };
 const choice = (route: string, id: string) => JSON.stringify([route, id]);
+
+test('checkout labels show chain names without network or test decorations', () => {
+    render(<PaymentPopup {...multiProps} />);
+    expect(screen.queryByRole('combobox', { name: 'Network' })).not.toBeInTheDocument();
+    const labels = [...within(screen.getByLabelText('Asset')).getAllByRole('option'),
+        ...within(screen.getByLabelText('Wallet')).getAllByRole('option')].map(option => option.textContent).join(' ');
+    expect(labels).not.toMatch(/Mainnet|Testnet|Amoy|Sepolia|\(test\)/i);
+    expect(labels).toContain('USD Coin - 3.00 USDC · Polygon PoS');
+    expect(labels).toContain('Rabby · Ethereum');
+    fireEvent.change(screen.getByLabelText('Wallet'), { target: { value: choice('polygon:amoy', 'rabby') } });
+    expect(screen.getByText('Changed to USDC · Polygon PoS')).toBeInTheDocument();
+});
 
 test('other-chain wallets switch route and highlight only the automatic changes', () => {
     render(<PaymentPopup {...multiProps} />);

@@ -175,7 +175,8 @@ test('locks an ambiguous Algorand submission instead of allowing a second paymen
 
 test('donation requires acknowledgment and signs the edited amount with donation terms', async () => {
     const complete = checkout({ mode: 'donation', receipt: { invoiceNumber: 'DONATION-1001', total: '999.00' } });
-    expect(screen.getByText('Donation mode')).toBeInTheDocument();
+    expect(screen.queryByText('Donation mode')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Make a donation' })).toBeInTheDocument();
     expect(screen.getByLabelText('Donation amount (USDC)')).toHaveValue('5.00');
     const donate = screen.getByRole('button', { name: /donate 5.00 usdc/i });
     expect(donate).toBeDisabled();
